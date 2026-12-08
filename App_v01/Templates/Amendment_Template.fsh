@@ -29,7 +29,7 @@ xxx
 // Title Page Amemndment Summary
 //
 
-* extension[m11-protocol-amendment][=].extension[identifier][=].valueIdentifier.type.coding[+] = $NCIT#C218477 "Amendment Identifier"
+* extension[m11-protocol-amendment][+].extension[identifier][+].valueIdentifier.type.coding[+] = $NCIT#C218477 "Amendment Identifier"
 * extension[m11-protocol-amendment][=].extension[identifier][=].valueIdentifier.system = $AmdID
 * extension[m11-protocol-amendment][=].extension[identifier][=].valueIdentifier.value = "{{C218477}}" //"ABC-Exemplar(a)"
 
@@ -38,7 +38,7 @@ xxx
 * extension[m11-protocol-amendment][=].extension[country].valueCodeableConcept = {{C20108}} //$iso3166-2#DE-Germany "Germany"
 * extension[m11-protocol-amendment][=].extension[region].valueCodeableConcept = {{C218674}} //$iso3166-2#AU-NSW "New South Wales"
 //* extension[m11-protocol-amendment][=].extension[site][+].valueIdentifier.system = $AmdSite
-* extension[m11-protocol-amendment][=].extension[site][=].valueIdentifier.value = {{C83081}} //"exemplarSite-14"
+* extension[m11-protocol-amendment][=].extension[site][+].valueIdentifier.value = "{{C83081}}" //"exemplarSite-14"
 
 //..........
 

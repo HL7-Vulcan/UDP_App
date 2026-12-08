@@ -1,0 +1,515 @@
+@page "/fhir-export"
+@rendermode InteractiveServer
+@using UDP_App.Services
+@inject IJSRuntime JS
+@inject WordDocService WordSvc
+@inject BuildService   BuildSvc
+@inject SessionWorkspace Workspace
+@inject AmendmentStore AmendStore
+@inject SushiService   SushiSvc
+@inject DataServiceTP  SvcTP
+@inject DataService01  Svc01
+@inject DataService04  Svc04
+@inject DataService05  Svc05
+@inject DataService06  Svc06
+@inject DataService07  Svc07
+@inject DataService08  Svc08
+@inject DataService09  Svc09
+@inject DataService10  Svc10
+@inject DataService11  Svc11
+@inject DataService12  Svc12
+@inject DataService13  Svc13
+@inject DataService14  Svc14
+@inject DataService    SvcShared
+
+<style>
+    .fe-page { max-width: 860px; margin: 0 auto; padding: 32px 24px; font-family: Calibri, sans-serif; }
+    .fe-page h1 { font-family: 'Times New Roman', serif; font-size: 20pt; font-weight: 700; margin-bottom: 8px; color: #1f3864; }
+    .fe-page .subtitle { font-size: 10.5pt; color: #555; margin-bottom: 32px; }
+
+    /* Status table */
+    .fe-table { width: 100%; border-collapse: collapse; font-size: 10.5pt; margin-bottom: 28px; }
+    .fe-table th { background: #1f3864; color: #fff; font-family: 'Times New Roman', serif; font-size: 11pt;
+                   font-weight: 700; padding: 10px 14px; text-align: left; }
+    .fe-table td { padding: 9px 14px; border-bottom: 1px solid #e0e4ed; vertical-align: middle; }
+    .fe-table tr:last-child td { border-bottom: none; }
+    .fe-table tr:hover td { background: #f5f7fb; }
+    .fe-table .col-section { font-weight: 600; color: #1f3864; width: 60%; }
+    .fe-table .col-status  { width: 40%; }
+
+    /* Status badges */
+    .badge-empty   { display: inline-block; padding: 3px 11px; border-radius: 12px;
+                     background: #f0f0f0; color: #666; font-size: 9.5pt; font-weight: 600; }
+    .badge-sample  { display: inline-block; padding: 3px 11px; border-radius: 12px;
+                     background: #fff3cd; color: #856404; font-size: 9.5pt; font-weight: 600; }
+    .badge-user    { display: inline-block; padding: 3px 11px; border-radius: 12px;
+                     background: #d1e7dd; color: #0a5537; font-size: 9.5pt; font-weight: 600; }
+    .badge-loading { display: inline-block; padding: 3px 11px; border-radius: 12px;
+                     background: #e9ecef; color: #aaa; font-size: 9.5pt; }
+
+    /* Action bar */
+    .fe-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+    .fe-btn { border: none; border-radius: 5px; padding: 9px 22px; font-family: Calibri, sans-serif;
+               font-size: 10.5pt; font-weight: 600; cursor: pointer; display: inline-flex;
+               align-items: center; gap: 8px; transition: background 0.15s; }
+    .fe-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .fe-btn-fill   { background: #1f3864; color: #fff; }
+    .fe-btn-fill:hover:not(:disabled)   { background: #162a4e; }
+    .fe-btn-build  { background: #198754; color: #fff; }
+    .fe-btn-build:hover:not(:disabled)  { background: #157347; }
+
+    .fe-msg { font-size: 9.5pt; padding: 8px 0; }
+    .fe-msg.ok   { color: #0a5537; }
+    .fe-msg.err  { color: #842029; }
+    .fe-msg.info { color: #555; }
+
+    /* Pipeline log panel */
+    .fe-log-panel { background: #1e1e2e; color: #cdd6f4; font-family: 'Cascadia Code','Consolas',monospace;
+                    font-size: 8.5pt; border-radius: 6px; padding: 12px 14px; min-height: 100px;
+                    max-height: 320px; overflow-y: auto; margin-top: 16px; word-break: break-all; }
+    .fe-log-panel div { min-height: 1em; }
+    .fe-log-panel .ok   { color: #a6e3a1; }
+    .fe-log-panel .err  { color: #f38ba8; font-weight: 700; }
+    .fe-log-panel .step { color: #89b4fa; font-weight: 700; }
+    .fe-log-panel .info { color: #fab387; }
+    .fe-log-panel .done { color: #a6e3a1; font-weight: 700; }
+    .fe-log-status { font-size: 10pt; margin-top: 10px; }
+    .fe-log-status.running { color: #1f3864; }
+    .fe-log-status.success { color: #166534; font-weight: 700; }
+    .fe-log-status.failed  { color: #c00;    font-weight: 700; }
+
+    .spinner-sm { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4);
+                  border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<div class="fe-page">
+    <h1>FHIR Export</h1>
+    <p class="subtitle">Review which sections have data entered, then fill any empty sections with sample data or generate the FSH files.</p>
+
+    <!-- Status table -->
+    <table class="fe-table">
+        <thead>
+            <tr>
+                <th>Section</th>
+                <th>Data Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in _rows)
+            {
+                <tr>
+                    <td class="col-section">@row.Label</td>
+                    <td class="col-status">
+                        @if (!_loaded)
+                        {
+                            <span class="badge-loading">Loading…</span>
+                        }
+                        else
+                        {
+                            <span class="@BadgeClass(row.Status)">@StatusLabel(row.Status)</span>
+                        }
+                    </td>
+                </tr>
+            }
+            <!-- Amendment Details row (server-side store, excluded from FSH generation) -->
+            <tr>
+                <td class="col-section">Amendment Details</td>
+                <td class="col-status">
+                    @if (!_loaded)
+                    {
+                        <span class="badge-loading">Loading…</span>
+                    }
+                    else
+                    {
+                        <span class="@BadgeClass(_amendStatus)">@StatusLabel(_amendStatus)</span>
+                    }
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Action buttons -->
+    <div class="fe-actions">
+        <button class="fe-btn fe-btn-fill" @onclick="FillRemainder" disabled="@(_busy || !_loaded)">
+            @if (_busy && _activeAction == "fill") { <span class="spinner-sm"></span> }
+            Fill Remainder
+        </button>
+        <button class="fe-btn fe-btn-build" @onclick="BuildBundle" disabled="@(_busy || !_loaded)">
+            @if (_busy && _activeAction == "build") { <span class="spinner-sm"></span> }
+            Build Bundle
+        </button>
+        @if (_busy && _activeAction == "build")
+        {
+            <button class="fe-btn" style="background:#c00;color:#fff;" @onclick="StopBuild">⏹ Stop</button>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(_message))
+    {
+        <p class="fe-msg @_msgClass">@_message</p>
+    }
+
+    @if (_showLog)
+    {
+        <div class="fe-log-panel" id="fe-log-scroll">@((MarkupString)_logHtml)</div>
+        <div class="fe-log-status @_logStatusCss">@_logStatusMsg</div>
+    }
+
+    @if (_bundleReady)
+    {
+        <div style="margin-top:16px;">
+            <button class="fe-btn fe-btn-build" @onclick="DownloadBundle">⬇ Download bundle.json</button>
+            @if (_bundleWarnings.Count > 0)
+            {
+                <ul style="margin-top:10px;font-size:10pt;color:#a04000;">
+                    @foreach (var w in _bundleWarnings)
+                    {
+                        <li>⚠ @w</li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    // ── Section definitions ───────────────────────────────────────────────────
+    private record SectionRow(string Key, string SampleKey, string Label)
+    {
+        public DataStatus Status { get; set; } = DataStatus.Loading;
+    }
+
+    private enum DataStatus { Loading, Empty, SampleData, UserData }
+
+    private static readonly SectionRow[] RowDefs =
+    [
+        new("tpdata",  "tp",  "Title Page"),
+        new("s1data",  "s1",  "Section 01"),
+        new("s2data",  "s2",  "Section 02"),
+        new("s3data",  "s3",  "Section 03"),
+        new("s4data",  "s4",  "Section 04"),
+        new("s5data",  "s5",  "Section 05"),
+        new("s6data",  "s6",  "Section 06"),
+        new("s7data",  "s7",  "Section 07"),
+        new("s8data",  "s8",  "Section 08"),
+        new("s9data",  "s9",  "Section 09"),
+        new("s10data", "s10", "Section 10"),
+        new("s11data", "s11", "Section 11"),
+        new("s12data", "s12", "Section 12"),
+        new("s13data", "s13", "Section 13"),
+        new("s14data", "s14", "Section 14"),
+    ];
+
+    private List<SectionRow> _rows        = RowDefs.Select(r => new SectionRow(r.Key, r.SampleKey, r.Label)).ToList();
+    private DataStatus       _amendStatus = DataStatus.Loading;
+    private bool   _loaded       = false;
+    private bool   _busy         = false;
+    private string _activeAction = string.Empty;
+    private string _message      = string.Empty;
+    private string _msgClass     = string.Empty;
+
+    // Bundle download state
+    private bool          _bundleReady    = false;
+    private string        _bundlePath     = string.Empty;
+    private List<string>  _bundleWarnings = new();
+
+    // Pipeline log state
+    private bool   _showLog      = false;
+    private string _logHtml      = string.Empty;
+    private string _logStatusMsg = string.Empty;
+    private string _logStatusCss = "running";
+    private CancellationTokenSource? _cts;
+
+    // ── Load statuses on first render ────────────────────────────────────────
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        await RefreshStatuses();
+    }
+
+    private async Task RefreshStatuses()
+    {
+        var sampleJsons = new Dictionary<string, string?>();
+        foreach (var r in _rows)
+            sampleJsons[r.SampleKey] = WordSvc.GetSampleJson(r.SampleKey);
+
+        foreach (var row in _rows)
+        {
+            var userJson = await JS.InvokeAsync<string?>("localStorage.getItem", row.Key);
+            row.Status = DetermineStatus(userJson, sampleJsons.GetValueOrDefault(row.SampleKey));
+        }
+
+        _amendStatus = DetermineAmendStatus();
+        _loaded = true;
+        StateHasChanged();
+    }
+
+    private DataStatus DetermineAmendStatus()
+    {
+        if (AmendStore.All.Count == 0) return DataStatus.Empty;
+        var sampleJson = WordSvc.GetAmendmentSampleJson();
+        if (sampleJson == null) return DataStatus.UserData;
+        var storeJson = System.Text.Json.JsonSerializer.Serialize(AmendStore.All);
+        return NormaliseJson(storeJson) == NormaliseJson(sampleJson)
+            ? DataStatus.SampleData : DataStatus.UserData;
+    }
+
+    private static DataStatus DetermineStatus(string? userJson, string? sampleJson)
+    {
+        if (string.IsNullOrWhiteSpace(userJson)) return DataStatus.Empty;
+        var normUser   = NormaliseJson(userJson);
+        var normSample = sampleJson != null ? NormaliseJson(sampleJson) : null;
+        return normSample != null && normUser == normSample
+            ? DataStatus.SampleData : DataStatus.UserData;
+    }
+
+    private static string NormaliseJson(string json)
+    {
+        try
+        {
+            var doc = System.Text.Json.JsonDocument.Parse(json);
+            return System.Text.Json.JsonSerializer.Serialize(doc.RootElement);
+        }
+        catch { return json.Trim(); }
+    }
+
+    // ── Fill Remainder ────────────────────────────────────────────────────────
+    private async Task FillRemainder()
+    {
+        _busy = true; _activeAction = "fill"; _message = string.Empty;
+        int filled = 0;
+
+        foreach (var row in _rows)
+        {
+            if (row.Status != DataStatus.Empty) continue;
+            var sampleJson = WordSvc.GetSampleJson(row.SampleKey);
+            if (string.IsNullOrWhiteSpace(sampleJson)) continue;
+            await JS.InvokeVoidAsync("localStorage.setItem", row.Key, sampleJson);
+            row.Status = DataStatus.SampleData;
+            filled++;
+        }
+
+        if (_amendStatus == DataStatus.Empty)
+        {
+            var (_, error) = AmendStore.LoadSample();
+            if (error == null) { _amendStatus = DataStatus.SampleData; filled++; }
+        }
+
+        _busy = false; _activeAction = string.Empty;
+        SetMessage(filled == 0
+            ? "All sections already have data — nothing to fill."
+            : $"Sample data loaded into {filled} empty section(s).", "ok");
+        StateHasChanged();
+    }
+
+    // ── Build Bundle: clear Examples folder, write FSH files, run SUSHI ──────
+    private async Task BuildBundle()
+    {
+        _busy = true; _activeAction = "build"; _message = string.Empty;
+        _logHtml = string.Empty; _logStatusMsg = "Running…"; _logStatusCss = "running";
+        _showLog = true;
+        _cts = new CancellationTokenSource();
+        StateHasChanged();
+
+        // ── Step 1: Clear and write FSH files ────────────────────────────
+        AppendLog("[STEP 1/2] Clearing Examples folder and writing FSH files…");
+        await InvokeAsync(StateHasChanged);
+
+        var cleared = SushiSvc.ClearExamplesFolder();
+        if (cleared > 0)
+            AppendLog($"[INFO] Removed {cleared} existing FSH file(s).");
+
+        int written = 0;
+        var skipped = new List<string>();
+
+        foreach (var row in _rows)
+        {
+            if (_cts.IsCancellationRequested) break;
+
+            var json = await JS.InvokeAsync<string?>("localStorage.getItem", row.Key);
+            if (string.IsNullOrWhiteSpace(json)) { skipped.Add(row.Label); continue; }
+
+            var fsh = GenerateFsh(row.SampleKey, json);
+            if (string.IsNullOrWhiteSpace(fsh)) { skipped.Add(row.Label); continue; }
+
+            SushiSvc.SaveToExamples($"{row.SampleKey}_data.fsh", fsh);
+            AppendLog($"[OK] Saved {row.SampleKey}_data.fsh");
+            written++;
+        }
+
+        if (skipped.Count > 0)
+            AppendLog($"[INFO] Skipped (no data): {string.Join(", ", skipped)}");
+
+        await InvokeAsync(StateHasChanged);
+
+        if (written == 0)
+        {
+            _logStatusMsg = "No FSH files written — no section data found. Use Fill Remainder first.";
+            _logStatusCss = "failed";
+            _busy = false; _activeAction = string.Empty;
+            StateHasChanged();
+            return;
+        }
+
+        if (_cts.IsCancellationRequested)
+        {
+            _logStatusMsg = "Stopped by user.";
+            _logStatusCss = "failed";
+            _busy = false; _activeAction = string.Empty;
+            StateHasChanged();
+            return;
+        }
+
+        // ── Step 2: Run SUSHI ─────────────────────────────────────────────
+        AppendLog("[STEP 2/3] Running SUSHI…");
+        await InvokeAsync(StateHasChanged);
+
+        bool sushiOk = false;
+        SushiRunResult? sushiResult = null;
+        try
+        {
+            sushiResult = await SushiSvc.RunAsync(
+                null, null,
+                line => { AppendLog(line); InvokeAsync(StateHasChanged); },
+                _cts.Token);
+
+            if (_cts.IsCancellationRequested)
+            {
+                _logStatusMsg = "Stopped by user.";
+                _logStatusCss = "failed";
+            }
+            else if (sushiResult.Success)
+            {
+                AppendLog($"[OK] SUSHI completed. {written} FSH file(s) compiled.");
+                sushiOk = true;
+            }
+            else
+            {
+                _logStatusMsg = "SUSHI reported errors — see log above.";
+                _logStatusCss = "failed";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            _logStatusMsg = "Stopped by user.";
+            _logStatusCss = "failed";
+        }
+        catch (Exception ex)
+        {
+            AppendLog($"[ERROR] {ex.Message}");
+            _logStatusMsg = $"Error: {ex.Message}";
+            _logStatusCss = "failed";
+        }
+
+        // ── Step 3: Generate Bundle (only if SUSHI succeeded) ────────────
+        if (sushiOk && sushiResult is not null && !_cts.IsCancellationRequested)
+        {
+            // Copy generated JSON files from fsh-generated/resources → BuildOutputFolder
+            var copied = SushiSvc.CopyGeneratedToMainExamples(sushiResult.GeneratedFiles);
+            AppendLog($"[INFO] Copied {copied} generated JSON file(s) to build output.");
+
+            AppendLog("[STEP 3/3] Generating bundle.json…");
+            await InvokeAsync(StateHasChanged);
+            try
+            {
+                var (outputPath, warnings) = await Task.Run(() =>
+                    BuildSvc.GenerateBundleAll(Workspace.BuildOutputFolder, "Templates"), _cts.Token);
+
+                _bundlePath     = outputPath;
+                _bundleWarnings = warnings.ToList();
+                _bundleReady    = true;
+
+                foreach (var w in warnings)
+                    AppendLog($"[WARN] {w}");
+
+                AppendLog($"[DONE] bundle.json written — {written} section(s).");
+                _logStatusMsg = $"Done — bundle.json ready for download.";
+                _logStatusCss = "success";
+            }
+            catch (Exception ex)
+            {
+                AppendLog($"[ERROR] GenerateBundleAll: {ex.Message}");
+                _logStatusMsg = $"Bundle generation failed: {ex.Message}";
+                _logStatusCss = "failed";
+            }
+        }
+
+        _busy = false; _activeAction = string.Empty;
+        StateHasChanged();
+    }
+
+    private async Task DownloadBundle()
+    {
+        if (!File.Exists(_bundlePath)) return;
+        var bytes  = await File.ReadAllBytesAsync(_bundlePath);
+        var base64 = Convert.ToBase64String(bytes);
+        await JS.InvokeVoidAsync("downloadBase64File", "bundle.json", "application/json", base64);
+    }
+
+    private void StopBuild() { _cts?.Cancel(); }
+
+    private void AppendLog(string line)
+    {
+        var esc = System.Net.WebUtility.HtmlEncode(line);
+        string inner;
+        if      (esc.StartsWith("[STEP"))   inner = $"<span class=\"step\">{esc}</span>";
+        else if (esc.StartsWith("[OK]"))    inner = $"<span class=\"ok\">{esc}</span>";
+        else if (esc.StartsWith("[DONE]"))  inner = $"<span class=\"done\">{esc}</span>";
+        else if (esc.StartsWith("[ERROR]") || esc.StartsWith("[FAILED]"))
+                                            inner = $"<span class=\"err\">{esc}</span>";
+        else if (esc.StartsWith("[INFO]") || esc.StartsWith("[WARN]"))
+                                            inner = $"<span class=\"info\">{esc}</span>";
+        else                                inner = esc;
+        _logHtml += $"<div>{inner}</div>";
+    }
+
+    /// <summary>
+    /// Deserialises the stored JSON for a section and returns its FSH output.
+    /// </summary>
+    private string? GenerateFsh(string sampleKey, string json)
+    {
+        try
+        {
+            return sampleKey switch
+            {
+                "tp"  => SvcTP.ToFsh(SvcTP.FromJson(json)                     ?? new()),
+                "s1"  => Svc01.ToFsh(Svc01.FromJson(json)                     ?? new()),
+                "s2"  => SvcShared.ToFsh(SvcShared.FromJson(json)             ?? new()),
+                "s3"  => SvcShared.ToFsh(SvcShared.FromJsonSection03(json)    ?? new()),
+                "s4"  => Svc04.ToFsh(Svc04.FromJson(json)                     ?? new()),
+                "s5"  => Svc05.ToFsh(Svc05.FromJson(json)                     ?? new()),
+                "s6"  => Svc06.ToFsh(Svc06.FromJson(json)                     ?? new()),
+                "s7"  => Svc07.ToFsh(Svc07.FromJson(json)                     ?? new()),
+                "s8"  => Svc08.ToFsh(Svc08.FromJson(json)                     ?? new()),
+                "s9"  => Svc09.ToFsh(Svc09.FromJson(json)                     ?? new()),
+                "s10" => Svc10.ToFsh(Svc10.FromJson(json)                     ?? new()),
+                "s11" => Svc11.ToFsh(Svc11.FromJson(json)                     ?? new()),
+                "s12" => Svc12.ToFsh(Svc12.FromJson(json)                     ?? new()),
+                "s13" => Svc13.ToFsh(Svc13.FromJson(json)                     ?? new()),
+                "s14" => Svc14.ToFsh(Svc14.FromJson(json)                     ?? new()),
+                _     => null,
+            };
+        }
+        catch { return null; }
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+    private static string BadgeClass(DataStatus s) => s switch
+    {
+        DataStatus.Empty      => "badge-empty",
+        DataStatus.SampleData => "badge-sample",
+        DataStatus.UserData   => "badge-user",
+        _                     => "badge-loading",
+    };
+
+    private static string StatusLabel(DataStatus s) => s switch
+    {
+        DataStatus.Empty      => "Empty",
+        DataStatus.SampleData => "Sample Data",
+        DataStatus.UserData   => "User Data",
+        _                     => "Loading…",
+    };
+
+    private void SetMessage(string msg, string cls) { _message = msg; _msgClass = cls; }
+}

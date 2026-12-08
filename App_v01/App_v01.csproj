@@ -32,6 +32,111 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>
+    <None Remove="Scripts\make_docx.js" />
+    <None Remove="Templates\Amendment_Template.fsh" />
+    <None Remove="Templates\Bundle_Template.json" />
+    <None Remove="Templates\Organization_Template.fsh" />
+    <None Remove="Templates\Practitioner_Template.fsh" />
+    <None Remove="Templates\Product_Template.fsh" />
+    <None Remove="Templates\Section_01_Comparator_Product.fsh" />
+    <None Remove="Templates\Section_01_Table_Template.fsh" />
+    <None Remove="Templates\Section_01_Template.fsh" />
+    <None Remove="Templates\Section_02_Template.fsh" />
+    <None Remove="Templates\Section_03_Primary_Template.fsh" />
+    <None Remove="Templates\Section_03_Template.fsh" />
+    <None Remove="Templates\Section_04_Template.fsh" />
+    <None Remove="Templates\Section_05_Eligibility_Template.fsh" />
+    <None Remove="Templates\Section_05_R5_Eligibility_Template.fsh" />
+    <None Remove="Templates\Section_05_Template.fsh" />
+    <None Remove="Templates\Section_06_Table_Template.fsh" />
+    <None Remove="Templates\Section_06_Template.fsh" />
+    <None Remove="Templates\Section_07_Template.fsh" />
+    <None Remove="Templates\Section_08_Template.fsh" />
+    <None Remove="Templates\Section_09_Table_Template.fsh" />
+    <None Remove="Templates\Section_09_Template.fsh" />
+    <None Remove="Templates\Section_10_Template.fsh" />
+    <None Remove="Templates\Section_11_Template.fsh" />
+    <None Remove="Templates\Section_12_Table_Template.fsh" />
+    <None Remove="Templates\Section_12_Template.fsh" />
+    <None Remove="Templates\Title_Page_Template.fsh" />
+    <Content Include="Scripts\make_docx.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Amendment_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Organization_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Practitioner_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Product_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_01_Comparator_Product.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_01_Table_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_01_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_02_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_03_Primary_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_03_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_04_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_05_Eligibility_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_05_R5_Eligibility_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_05_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_06_Table_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_06_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_07_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_08_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_09_Table_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_09_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_10_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_11_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_12_Table_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Section_12_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Templates\Title_Page_Template.fsh">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <!-- .json sample files: Update sets publish flag on items SDK already knows -->
     <Content Update="Data\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

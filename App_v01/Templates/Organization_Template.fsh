@@ -51,7 +51,7 @@ Description: "A minimal Organization definition"
 
 //=======================================
 //
-Instance: Exemplar-Regulator-Organization
+Instance: Regulator-Organization
 InstanceOf: Organization
 Title: "Exemplar Regulating Authority (ERA)"
 Usage: #example

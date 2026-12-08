@@ -11,7 +11,7 @@ title: UDP Examples
 status: active
 version: 0.1.0
 #fhirVersion: 5.0.0
-fhirVersion: 6.0.0-ballot3
+fhirVersion: 6.0.0-snapshot1 #6.0.0-ballot3
 #4.0.1 # https://www.hl7.org/fhir/valueset-FHIR-version.html
 copyrightYear: 2026+
 releaseLabel: ci-build

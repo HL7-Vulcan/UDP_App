@@ -46,7 +46,7 @@ Description: """
 * identifier[=].type.coding[+] = $NCIT#C218690 "Other Regulatory or Clinical Trial Identifier"
 * identifier[=].system = $ERA_REG
 * identifier[=].value = "{{C218690}}" //"ERA1234"
-* identifier[=].assigner = Reference(Organization/Exemplar-Regulator-Organization)
+* identifier[=].assigner = Reference(Organization/Regulator-Organization)
  
 * identifier[=].type.coding[+] = $NCIT#C218477 "Amendment Identifier"
 * identifier[=].system = $AmdID

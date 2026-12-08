@@ -1,0 +1,36 @@
+{
+  "resourceType": "Bundle",
+  "id": "<<GUID>>",
+  "type": "transaction",
+  "entry": [
+    {
+      "resource": <<<FILE ResearchStudy-title-page-001.json>>>
+      ,
+      "request": {
+        "method": "PUT",
+        "url": "<<<BLOCK_ID>>>"
+      }
+    },
+    {
+      "resource": <<<FILE Composition-Narrative-Composition-M11Section04.json>>>
+      ,
+      "request": {
+        "method": "PUT",
+        "url": "Narrative-Composition-M11Section04"
+      }
+    }
+
+
+    <<<REPEAT
+    ,
+    {
+      "resource": <<<FILE OTHER>>>
+      ,
+      "request": {
+        "method": "PUT",
+        "url": "<<<BLOCK_ID>>>"
+      }
+    }
+>>>
+  ]
+}

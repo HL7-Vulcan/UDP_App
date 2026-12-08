@@ -17,7 +17,7 @@ Description: "Table defining the trial interventions"
 //* productReference(intervention-medication)
 * extension[intervention].extension[dosageStrength].valueString = "{{C142517}}"
 * extension[intervention].extension[dosageLevels].valueString = "{{C94394}}"
-* dosage[+].route = {{C38114}}
+* dosageInstruction[+].step[+].component[+].route = {{C38114}}
 * extension[intervention].extension[regimen].valueString = "{{C15697}}"
 * extension[intervention].extension[use].valueCodeableConcept = {{C218748}}
 * extension[intervention].extension[imp-nimp].valueCodeableConcept = {{C218749}}
