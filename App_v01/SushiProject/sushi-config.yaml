@@ -4,14 +4,15 @@
 # │  see: https://fshschool.org/docs/sushi/configuration/.                                         │
 # ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
 id: hl7.fhir.uv.UDP_Examples_ID
-canonical: http://HL7Vulcan/UDP/IG
+#canonical: http://HL7Vulcan/UDP/IG
+canonical: http://hl7.org/fhir/uv/clinical-trial-protocol
 name: UDP_Examples
 title: UDP Examples
 # description: Example Implementation Guide for getting started with SUSHI
 status: active
 version: 0.1.0
 #fhirVersion: 5.0.0
-fhirVersion: 6.0.0-snapshot1 #6.0.0-ballot3
+fhirVersion: 6.0.0-ballot3 # 6.0.0-snapshot1 #
 #4.0.1 # https://www.hl7.org/fhir/valueset-FHIR-version.html
 copyrightYear: 2026+
 releaseLabel: ci-build

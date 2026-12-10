@@ -49,6 +49,7 @@ public static class FieldTerms
         { "C218688", "NMPA IND Number" },
         { "C218689", "WHO-UTN Number" },
         { "C218690", "Other Regulatory or Clinical Trial Identifier" },
+        { "C188863", "Regulatory Agency" },
         { "C218693", "Medical Expert contact information (as designated by sponsor)" },
         { "C218694", "Amendment Details" },
         { "C218695", "Amendment Scope Enrollment Description" },

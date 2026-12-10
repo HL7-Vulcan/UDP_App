@@ -66,6 +66,7 @@ public class DataServiceTP
         L("NMPA IND Number",               model.C218688);
         L("WHO/UTN Number",                model.C218689);
         L("Other Regulatory Identifier",   model.C218690);
+        L("Regulatory Agency",             model.C188863);
         L("Sponsor Approval Date",         model.C132352);
         L("Signature URL",                 model.C218484);
         L("Sponsor Signatory",             model.C222014);
@@ -108,6 +109,7 @@ public class DataServiceTP
             {"C218683",TokenParser.FhirEscape(model.C218683)}, {"C218684",TokenParser.FhirEscape(model.C218684)}, {"C218685",TokenParser.FhirEscape(model.C218685)},
             {"C218686",TokenParser.FhirEscape(model.C218686)}, {"C218687",TokenParser.FhirEscape(model.C218687)}, {"C172240",TokenParser.FhirEscape(model.C172240)},
             {"C218688",TokenParser.FhirEscape(model.C218688)}, {"C218689",TokenParser.FhirEscape(model.C218689)}, {"C218690",TokenParser.FhirEscape(model.C218690)},
+            {"C188863",TokenParser.FhirEscape(model.C188863)},
             {"C132352",TokenParser.FhirEscape(model.C132352)}, {"C218484",TokenParser.FhirEscape(model.C218484)}, {"C222014",model.C222014},
             {"C222064",TokenParser.FhirEscape(model.C222064)}, {"C218693",TokenParser.FhirEscape(model.C218693)}, {"C222063",TokenParser.FhirEscape(model.C222063)},
             // Named references — return empty when defining field is blank
@@ -116,6 +118,7 @@ public class DataServiceTP
             {"SponsorPractitioner",      !string.IsNullOrWhiteSpace(model.C222495) ? "SponsorPractitioner" : null},
             {"Sponsor-Expert-Practitioner", !string.IsNullOrWhiteSpace(model.C218693) ? "SponsorExpertPractitioner" : null},
             {"Protocol-Amendment",       "Amendment-001"},
+            {"Regulator-Organization",   !string.IsNullOrWhiteSpace(model.C188863) ? "Regulator-Organization" : null},
             // REPEAT-block inner tokens that reference named resources or are empty
             {"InvestigationalMedicinalProduct", "InvestigationalMedicinalProduct"},
             {"CoSponsorOrganization",    "CoSponsorOrganization"},
@@ -341,6 +344,7 @@ public class DataServiceTP
             {"C218680", model.C218680}, {"C218681", model.C218681},
             {"C218682", model.C218682}, {"C218683", model.C218683},
             {"C218693", model.C218693}, {"C222063", model.C222063},
+            {"C188863", model.C188863},
         };
 
         string? get(string key) =>
@@ -360,7 +364,8 @@ public class DataServiceTP
             ("DevicesOrganization",      model.C218682 ?? "", model.C218683 ?? "", !string.IsNullOrWhiteSpace(model.C218682)),
         };
         AppendDeduplicatedInstances(sb, orgInstances, orgCandidates, get);
-        AppendInstance(sb, orgInstances, "Exemplar-Regulator-Organization", get, always: true);
+        // Regulator organisation: only generated when a Regulatory Agency (C188863) has been entered
+        AppendInstance(sb, orgInstances, "Regulator-Organization", get, always: !string.IsNullOrWhiteSpace(model.C188863));
 
         sb.AppendLine();
         sb.AppendLine("//---------------------------------------------------------------");

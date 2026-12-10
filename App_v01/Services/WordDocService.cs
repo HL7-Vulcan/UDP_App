@@ -218,6 +218,7 @@ public class WordDocService
         TR("NMPA IND Number:", m.C218688);
         TR("WHO/UTN Number:", m.C218689);
         TR("Other Identifier:", m.C218690);
+        TR("Regulatory Agency:", m.C188863);
         TR("Sponsor Signatory:", m.C222014);
         TR("Medical Expert Contact:", m.C218693);
 

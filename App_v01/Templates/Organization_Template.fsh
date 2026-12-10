@@ -57,9 +57,18 @@ Title: "Exemplar Regulating Authority (ERA)"
 Usage: #example
 Description: "A minimal Regulator definition"
 
-* name = "Exemplar Regulating Authority (ERA)"
-* contact[+].purpose.coding[+] = http://terminology.hl7.org/CodeSystem/contactentity-type#ADMIN "Administrative" //"Contact details for administrative enquiries."
-* contact[=].address.line[+] = "Exemplar Road"
-* contact[=].address.city = "Exemplarton"
-* contact[=].address.postalCode = "EX99 2AB"
-* contact[=].address.country = "United Kingdom"
+* name = "{{C188863}}"
+
+// //
+// Instance: Regulator-Organization
+// InstanceOf: Organization
+// Title: "Exemplar Regulating Authority (ERA)"
+// Usage: #example
+// Description: "A minimal Regulator definition"
+
+// * name = "Exemplar Regulating Authority (ERA)"
+// * contact[+].purpose.coding[+] = http://terminology.hl7.org/CodeSystem/contactentity-type#ADMIN "Administrative" //"Contact details for administrative enquiries."
+// * contact[=].address.line[+] = "Exemplar Road"
+// * contact[=].address.city = "Exemplarton"
+// * contact[=].address.postalCode = "EX99 2AB"
+// * contact[=].address.country = "United Kingdom"

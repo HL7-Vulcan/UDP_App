@@ -111,6 +111,28 @@ public class FhirBrowseService
         return ParseBundle(json, resourceType);
     }
 
+    /// <summary>
+    /// Deletes a single resource from the FHIR server (HTTP DELETE).
+    /// Returns (true, null) on success (200/202/204), otherwise (false, reason).
+    /// </summary>
+    public async Task<(bool Success, string? Error)> DeleteResourceAsync(string resourceType, string id)
+    {
+        try
+        {
+            var client   = BuildClient();
+            var url      = $"{_settings.Settings.BaseUrl.TrimEnd('/')}/{resourceType}/{id}";
+            var response = await client.DeleteAsync(url);
+            if (response.IsSuccessStatusCode) return (true, null);
+
+            string? detail = null;
+            try { detail = await response.Content.ReadAsStringAsync(); } catch { }
+            var msg = $"{(int)response.StatusCode} {response.ReasonPhrase}";
+            if (!string.IsNullOrWhiteSpace(detail) && detail.Length <= 400) msg += $" — {detail}";
+            return (false, msg);
+        }
+        catch (Exception ex) { return (false, ex.Message); }
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private HttpClient BuildClient()

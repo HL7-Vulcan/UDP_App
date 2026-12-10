@@ -270,7 +270,9 @@
                 <div class="type-badge" style="margin-top:4px;">WHO/UTN Number (optional string)</div>
                 <input data-ctx="C218689" class="fb" type="text" placeholder="WHO/UTN Number"  @bind="Model.C218689" @bind:event="oninput" @bind:after="AutoSave" />
                 <div class="type-badge" style="margin-top:4px;">Other Regulatory Identifier (optional string)</div>
-                <input data-ctx="C218690" class="fb" type="text" placeholder="Other Identifier" @bind="Model.C218690" @bind:event="oninput" @bind:after="AutoSave" /></td>
+                <input data-ctx="C218690" class="@PairClass(Model.C218690, Model.C188863)" type="text" placeholder="Other Identifier" @bind="Model.C218690" @bind:event="oninput" @bind:after="AutoSave" />
+                <div class="type-badge" style="margin-top:4px;">Regulatory Agency (optional string — required if Other Regulatory Identifier is entered)</div>
+                <input data-ctx="C188863" class="@PairClass(Model.C188863, Model.C218690)" type="text" placeholder="Regulatory Agency" @bind="Model.C188863" @bind:event="oninput" @bind:after="AutoSave" /></td>
         </tr>
         <tr>
             <td class="lbl cond">Sponsor Approval:</td>
@@ -722,6 +724,13 @@
     private string ReqInputClass(string? v) => string.IsNullOrWhiteSpace(v) ? "fb req-empty" : "fb";
     private string SelReqClass(string? v)   => string.IsNullOrWhiteSpace(v) ? "fb-sel req-empty" : "fb-sel";
 
+    // Paired fields (C218690 Other Regulatory Identifier / C188863 Regulatory Agency):
+    // if one has a value the other must too. Highlight this field when it is empty but its partner is filled.
+    private static bool PairMissing(string? value, string? partner) =>
+        string.IsNullOrWhiteSpace(value) && !string.IsNullOrWhiteSpace(partner);
+    private string PairClass(string? value, string? partner) =>
+        PairMissing(value, partner) ? "fb req-empty" : "fb";
+
     private string GetChg(string key) => Model.ChgData.TryGetValue(key, out var v) ? v : string.Empty;
     private void SetChg(string key, string? val) { Model.ChgData[key] = val ?? string.Empty; }
 
@@ -837,13 +846,13 @@
         }
     };
 
-    private bool HasRequiredEmpty() =>
-        new[] { Model.C132346, Model.C132351, Model.C218672, Model.C48281, Model.C222495, Model.C218677 }
-            .Any(string.IsNullOrWhiteSpace);
+    private bool HasRequiredEmpty() => RequiredEmptyCount() > 0;
 
     private int RequiredEmptyCount() =>
         new[] { Model.C132346, Model.C132351, Model.C218672, Model.C48281, Model.C222495, Model.C218677 }
-            .Count(string.IsNullOrWhiteSpace);
+            .Count(string.IsNullOrWhiteSpace)
+        + (PairMissing(Model.C218690, Model.C188863) ? 1 : 0)
+        + (PairMissing(Model.C188863, Model.C218690) ? 1 : 0);
 
     private void ClearAll() => _showClearConfirm = true;
 

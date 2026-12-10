@@ -123,6 +123,13 @@ else
                 }
                 else
                 {
+                    @if (!string.IsNullOrEmpty(_actionMessage))
+                    {
+                        <div class="alert @(_actionIsError ? "alert-danger" : "alert-success") py-2 d-flex justify-content-between align-items-center">
+                            <span>@_actionMessage</span>
+                            <button class="btn-close btn-sm" @onclick="() => _actionMessage = null"></button>
+                        </div>
+                    }
                     <table class="table table-sm table-hover">
                         <thead>
                             <tr>
@@ -165,6 +172,18 @@ else
                                                 Study
                                             </a>
                                         }
+                                        @if (_deleting == r.Id)
+                                        {
+                                            <span class="spinner-border spinner-border-sm text-danger ms-1" role="status"></span>
+                                        }
+                                        else
+                                        {
+                                            <button class="btn btn-outline-danger btn-sm ms-1"
+                                                    @onclick="() => _confirmDelete = (r.ResourceType, r.Id)"
+                                                    disabled="@(_deleting is not null)">
+                                                Delete
+                                            </button>
+                                        }
                                     </td>
                                 </tr>
                             }
@@ -182,6 +201,23 @@ else
                         }
                     </div>
                 }
+            }
+
+            <!-- Delete confirmation pop-up -->
+            @if (_confirmDelete is not null)
+            {
+                <div style="position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:2000; display:flex; align-items:center; justify-content:center;"
+                     @onclick="() => _confirmDelete = null">
+                    <div class="bg-white rounded shadow p-4" style="max-width:480px; width:90%;" @onclick:stopPropagation="true">
+                        <h5 class="text-danger mb-3">Delete resource?</h5>
+                        <p class="mb-1">This permanently deletes the following resource from the FHIR server:</p>
+                        <p class="mb-3"><code>@_confirmDelete.Value.ResourceType / @_confirmDelete.Value.Id</code></p>
+                        <div class="d-flex justify-content-end gap-2">
+                            <button class="btn btn-outline-secondary" @onclick="() => _confirmDelete = null">Cancel</button>
+                            <button class="btn btn-danger" @onclick="ConfirmDelete">Delete</button>
+                        </div>
+                    </div>
+                </div>
             }
 
             <!-- JSON panel -->
@@ -238,6 +274,45 @@ else
 
     private record JsonPanelModel(string ResourceType, string Id, string Json);
 
+    private (string ResourceType, string Id)? _confirmDelete;   // resource awaiting delete confirmation
+    private string? _deleting;          // id currently being deleted
+    private string? _actionMessage;
+    private bool    _actionIsError;
+
+    private async Task ConfirmDelete()
+    {
+        if (_confirmDelete is null) return;
+        var (type, id) = _confirmDelete.Value;
+        _confirmDelete = null;
+        await DeleteResource(type, id);
+    }
+
+    private async Task DeleteResource(string resourceType, string id)
+    {
+        _deleting        = id;
+        _actionMessage   = null;
+        StateHasChanged();
+
+        var (ok, error) = await FhirSvc.DeleteResourceAsync(resourceType, id);
+        _deleting = null;
+
+        if (ok)
+        {
+            _resources.RemoveAll(r => r.ResourceType == resourceType && r.Id == id);
+            if (_jsonPanel is not null && _jsonPanel.ResourceType == resourceType && _jsonPanel.Id == id)
+                _jsonPanel = null;
+            if (_counts.TryGetValue(resourceType, out var c) && c.HasValue && c.Value > 0)
+                _counts[resourceType] = c.Value - 1;
+            _actionIsError = false;
+            _actionMessage = $"Deleted {resourceType}/{id} from the server.";
+        }
+        else
+        {
+            _actionIsError = true;
+            _actionMessage = $"Could not delete {resourceType}/{id}: {error}";
+        }
+    }
+
     private string? _nextUrl;
     private Stack<string?> _prevUrls = new();
     private CancellationTokenSource _cts = new();
@@ -279,6 +354,8 @@ else
     private async Task SelectType(string type)
     {
         _selectedType = type;
+        _actionMessage = null;
+        _confirmDelete = null;
         _prevUrls.Clear();
         _nextUrl = null;
         await LoadPage(null);
