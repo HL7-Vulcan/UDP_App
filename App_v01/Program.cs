@@ -24,7 +24,7 @@ builder.Services.AddScoped<UDP_App.Services.DataService12>();
 builder.Services.AddScoped<UDP_App.Services.DataService13>();
 builder.Services.AddScoped<UDP_App.Services.DataService14>();
 builder.Services.AddSingleton<UDP_App.Services.SettingsService>();
-builder.Services.AddSingleton<UDP_App.Services.TerminologyService>();
+builder.Services.AddScoped<UDP_App.Services.TerminologyService>();   // scoped: user-added codes last only for the session
 builder.Services.AddScoped<UDP_App.Services.FhirBrowseService>();
 builder.Services.AddScoped<UDP_App.Services.BuildService>();
 builder.Services.AddScoped<UDP_App.Services.FhirPipelineService>();
