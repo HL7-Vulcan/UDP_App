@@ -119,7 +119,7 @@ public static class FieldTerms
         { "C219658", "Method of Assignment to Trial Intervention" },
         { "C222014", "sponsor signature block name and title of sponsor signatory and signature date" },
         { "C222063", "state location where Medical Expert contact information can be found" },
-        { "C222064", "Describe Method" },
+        { "C222064", "Location of Sponsor Signatory Information" },
         { "C222263", "Other Event Type" },
         { "C222495", "Sponsor Legal Address (organization)" },
         { "C222329", "Background Trial Intervention" },

@@ -95,9 +95,12 @@ Description: """
 * associatedParty[=].role = $NCIT#C51876  "Sponsor Medical Expert"
 
 * extension[approval].extension[approvalDate].valueDate = {{C132352}}  //2017-10-05
-* extension[approval].extension[signatureUrl].valueUrl = "{{C218484}}" //"https://somelocation" 
-* extension[approval].extension[signature].valueSignature.data = "{{C222014}}"
-* extension[approval].extension[signatureMethod].valueString = "{{C222064}}" //"electronic and wet ink copy"
+* extension[approval].extension[approvalLocation].valueString = "{{C218484}}" //"In the filestore" 
+* extension[approval].extension[approvalLocation].valueUrl = "{{C218484}}" //"https://somelocation"  
+
+//* extension[approval].extension[signature].valueSignature = "{{C222014}}"
+* extension[approval].extension[signatureLocation].valueString = "{{C222064}}" //"In the filestore" 
+* extension[approval].extension[signatureLocation].valueUrl = "{{C222064}}" //"https://somelocation" 
 
 //---------------------------------------------------------------
 // Amendment

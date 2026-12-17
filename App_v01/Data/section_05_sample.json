@@ -1,7 +1,7 @@
 {
   "C218739": "The trial will enrol adult participants aged 18 to 75 years with a confirmed diagnosis of moderate-to-severe plaque psoriasis, defined as a Psoriasis Area and Severity Index (PASI) score of 12 or greater and a body surface area (BSA) involvement of 10% or greater at screening.",
-  "C25532": "Participants must meet all of the following inclusion criteria to be eligible for enrolment.",
-  "C25370": "Participants meeting any of the following exclusion criteria are not eligible for enrolment.",
+ "C25532": "Participants must meet all of the following inclusion criteria to be eligible for enrolment:  \n1. Participants must be aged 18 to 75 years and weigh at least 40 kg.  \n2. Participants must have a confirmed diagnosis of moderate-to-severe plaque psoriasis and have provided written informed consent.",
+  "C25370": "Participants meeting any of the following exclusion criteria are not eligible for enrolment:  \n1. Participants who have received any biologic agent targeting IL-17, IL-23, or TNF-alpha within 24 weeks prior to randomisation are not eligible.  \n2. Participants who are pregnant or have an active systemic infection are not eligible.",
   "C218740": "Women of childbearing potential (WOCBP) are defined as women who are biologically capable of becoming pregnant. Women who are postmenopausal (at least 12 consecutive months of spontaneous amenorrhoea) or permanently sterile are not considered WOCBP.",
   "C218741": "WOCBP must agree to use a highly effective method of contraception from the time of screening until at least 12 weeks after the last dose of investigational product.",
   "C218742": "Participants must comply with the following lifestyle restrictions throughout their participation in the trial.",

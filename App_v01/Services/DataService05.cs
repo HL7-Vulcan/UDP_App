@@ -140,8 +140,8 @@ public class DataService05
         var eligPath = Path.Combine(_env.ContentRootPath, "Templates", "Section_05_Eligibility_Template.fsh");
 
         string main, eligTpl;
-        try { main    = File.ReadAllText(mainPath); } catch { main    = $"Error: could not read {mainPath}"; }
-        try { eligTpl = File.ReadAllText(eligPath); } catch { eligTpl = $"Error: could not read {eligPath}"; }
+        try { main    = TokenParser.ReadTemplate(mainPath); } catch { main    = $"Error: could not read {mainPath}"; }
+        try { eligTpl = TokenParser.ReadTemplate(eligPath); } catch { eligTpl = $"Error: could not read {eligPath}"; }
 
         // Fixed fields — applied to main template
         var fields = new Dictionary<string, string?>
@@ -191,8 +191,8 @@ public class DataService05
         var eligR5Path = Path.Combine(_env.ContentRootPath, "Templates", "Section_05_R5_Eligibility_Template.fsh");
 
         string main, eligR5Tpl;
-        try { main      = File.ReadAllText(mainPath);   } catch { main      = $"Error: could not read {mainPath}";   }
-        try { eligR5Tpl = File.ReadAllText(eligR5Path); } catch { eligR5Tpl = $"Error: could not read {eligR5Path}"; }
+        try { main      = TokenParser.ReadTemplate(mainPath);   } catch { main      = $"Error: could not read {mainPath}";   }
+        try { eligR5Tpl = TokenParser.ReadTemplate(eligR5Path); } catch { eligR5Tpl = $"Error: could not read {eligR5Path}"; }
 
         var fields = new Dictionary<string, string?>
         {

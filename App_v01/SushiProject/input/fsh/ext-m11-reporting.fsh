@@ -1,3 +1,17 @@
+
+//--------------------------------------------------------------------------------------
+//
+Profile: M11-reporting-Table
+Parent: Composition
+Id: m11-reporting-table
+Description: """Profile of Composition resource to be used as Reporting details  according to M11 Table of reportings """
+* insert rs-copyright-structure
+* ^extension[$ext-fmm].valueInteger = 2
+* ^status = #active
+
+* extension contains
+  m11-reporting named reporting 0..* MS 
+  
 //--------------------------------------------------------------------------------------
 //
 Extension: M11_reporting
@@ -29,8 +43,8 @@ Description: """M11 AE Reporting Table"""
 * extension[eventType].value[x] only CodeableConcept
 * extension[otherEventType].value[x] only string  
 * extension[situationalScope].value[x] only string
-* extension[reportablePeriodStart].value[x] only date
-* extension[reportablePeriodEnd].value[x] only date
+* extension[reportablePeriodStart].value[x] only date or string
+* extension[reportablePeriodEnd].value[x] only date or string
 * extension[reportingTiming].value[x] only string
 * extension[reportingMethod].value[x] only string 
 * extension[backupReportingMethod].value[x] only string
@@ -42,23 +56,3 @@ Description: """M11 AE Reporting Table"""
 Description: "At least one of approvalDate or signatureUrl SHOULD be populated."
 Expression: "extension.where(url = 'approvalDate').exists() or extension.where(url = 'signatureUrl').exists()"
 Severity: #warning */
-
-//--------------------------------------------------------------------------------------
-//
-Profile: M11-reporting-Table
-Parent: Composition
-Id: m11-reporting-table
-Description: """Profile of Basic resource to be used as Reporting details  according to M11 Table of reportings """
-* insert rs-copyright-structure
-* ^extension[$ext-fmm].valueInteger = 2
-* ^status = #active
-
-* extension contains
-  m11-reporting named reporting 0..* MS 
-
-
-
-//--------------------------------------------------------------------------------------
-// Value sets moved to M11Additional.fsh:
-//   m11-event-type-vs (C217287)
-

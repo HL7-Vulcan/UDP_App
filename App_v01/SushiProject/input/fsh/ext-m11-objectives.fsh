@@ -3,7 +3,7 @@
 Profile: M11-objective-table
 Parent: Composition
 Id: m11-objective-table
-Description: """Profile of Basic resource to be used as Reporting details  according to M11 Table of reportings """
+Description: """Profile of Composition resource to be used as Reporting details  according to M11 Table of reportings """
 * insert rs-copyright-structure
 * ^extension[$ext-fmm].valueInteger = 2
 * ^status = #active
@@ -78,7 +78,7 @@ Estimand[]
 
 * extension[population].value[x] only string
 
-* extension[treatment].value[x] only string or Reference(usdm-estimand-treatment)
+* extension[treatment].value[x] only string //or Reference(usdm-estimand-treatment)
 
 * extension[endpoint].value[x] only string
 
@@ -86,38 +86,38 @@ Estimand[]
 
 
 
-//--------------------------------------------------------------------------------------
-//
-Extension: USDMEstimandTreatment
-Id:  usdm-estimand-treatment
-Title:  "M11 Section 03 - USDM Treatment"
-Description: """Fixed structure for USDM representation of administerable product in Estimand table.
+// //--------------------------------------------------------------------------------------
+// //
+// Extension: USDMEstimandTreatment
+// Id:  usdm-estimand-treatment
+// Title:  "M11 Section 03 - USDM Treatment"
+// Description: """Fixed structure for USDM representation of administerable product in Estimand table.
 
-treatment
-usdm-product
-usdm-quantity
-usdm-frequency
-usdm-route
+// treatment
+// usdm-product
+// usdm-quantity
+// usdm-frequency
+// usdm-route
 
-"""
-* insert rs-copyright-structure
-* ^extension[$ext-fmm].valueInteger = 2
-* ^status = #active
+// """
+// * insert rs-copyright-structure
+// * ^extension[$ext-fmm].valueInteger = 2
+// * ^status = #active
   
-* extension contains
-  treatment 0..1 MS and
-  usdm-product 1..1 MS and
-  usdm-quantity 1..1 MS and
-  usdm-frequency 1..1 MS and
-  usdm-route 1..1 MS
+// * extension contains
+//   treatment 0..1 MS and
+//   usdm-product 1..1 MS and
+//   usdm-quantity 1..1 MS and
+//   usdm-frequency 1..1 MS and
+//   usdm-route 1..1 MS
 
-* extension[treatment].value[x] only string
+// * extension[treatment].value[x] only string
 
-/// TODO the usdm-estimand-treatment values should be more than string
-* extension[usdm-product].value[x] only string
-* extension[usdm-quantity].value[x] only string
-* extension[usdm-frequency].value[x] only string
-* extension[usdm-route].value[x] only string
+// /// TODO the usdm-estimand-treatment values should be more than string
+// * extension[usdm-product].value[x] only string
+// * extension[usdm-quantity].value[x] only string
+// * extension[usdm-frequency].value[x] only string
+// * extension[usdm-route].value[x] only string
 
 
 //--------------------------------------------------------------------------------------

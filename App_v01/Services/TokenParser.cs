@@ -7,6 +7,63 @@ namespace UDP_App.Services;
 public static class TokenParser
 {
     /// <summary>
+    /// Reads an FSH template from disk and removes commented-out lines that contain {{tokens}}, so a
+    /// commented line is only a comment and is never expanded or substituted into the output.
+    /// </summary>
+    public static string ReadTemplate(string path) => StripCommentedTokens(File.ReadAllText(path));
+
+    /// <summary>
+    /// Drops full-line // comments and /* ... */ block comments that contain "{{". Comments without tokens are
+    /// left alone (they are inert). Text inside triple-quoted strings is never treated as a comment.
+    /// </summary>
+    public static string StripCommentedTokens(string template)
+    {
+        var sb = new System.Text.StringBuilder(template.Length);
+        var block = new System.Text.StringBuilder();
+        bool inBlock = false, inTriple = false;
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(template, @"[^\n]*\n|[^\n]+$"))
+        {
+            string line = m.Value;
+            string trimmed = line.TrimStart();
+
+            if (inBlock)
+            {
+                block.Append(line);
+                if (line.Contains("*/", StringComparison.Ordinal))
+                {
+                    inBlock = false;
+                    if (!block.ToString().Contains("{{", StringComparison.Ordinal)) sb.Append(block);
+                    block.Clear();
+                }
+                continue;
+            }
+
+            if (!inTriple && trimmed.StartsWith("/*", StringComparison.Ordinal))
+            {
+                if (trimmed.IndexOf("*/", 2, StringComparison.Ordinal) >= 0)
+                {
+                    if (!line.Contains("{{", StringComparison.Ordinal)) sb.Append(line);   // one-line block comment
+                }
+                else { inBlock = true; block.Append(line); }
+                continue;
+            }
+
+            if (!inTriple && trimmed.StartsWith("//", StringComparison.Ordinal))
+            {
+                if (!line.Contains("{{", StringComparison.Ordinal)) sb.Append(line);
+                continue;
+            }
+
+            int quotes = 0, idx = 0;
+            while ((idx = line.IndexOf("\"\"\"", idx, StringComparison.Ordinal)) >= 0) { quotes++; idx += 3; }
+            if (quotes % 2 == 1) inTriple = !inTriple;
+            sb.Append(line);
+        }
+        if (inBlock) sb.Append(block);   // unterminated block comment: leave as found
+        return sb.ToString();
+    }
+
+    /// <summary>
     /// Find the index just after the closing '}}' that matches the '{{' at <paramref name="start"/>.
     /// Returns -1 if unmatched.
     /// </summary>

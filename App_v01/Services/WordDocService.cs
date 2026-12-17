@@ -219,7 +219,10 @@ public class WordDocService
         TR("WHO/UTN Number:", m.C218689);
         TR("Other Identifier:", m.C218690);
         TR("Regulatory Agency:", m.C188863);
+        TR("Sponsor Approval Date:", m.C132352);
+        TR("Approval Location:", m.C218484);
         TR("Sponsor Signatory:", m.C222014);
+        TR("Signatory Location:", m.C222064);
         TR("Medical Expert Contact:", m.C218693);
 
         // Amendment Details section — mirrors TitlePage.razor exactly, including tabular layout.

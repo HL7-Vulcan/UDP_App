@@ -1,0 +1,63 @@
+@*
+    Picklist that wraps long option text instead of truncating it to one line.
+    Same parameters as PicklistSelect; options come live from TerminologyService, so codes added to an
+    extensible value set appear the next time the list is opened.
+    Styles (.wps-*) live in the host page's <style> block.
+*@
+@using UDP_App.Services
+@inject TerminologyService TermSvc
+
+<div class="wps" data-ctx="@DataCtx">
+    <div class="wps-box @CssClass" tabindex="0" role="combobox" aria-expanded="@_open.ToString().ToLowerInvariant()"
+         @onclick="Toggle" @onkeydown="OnKey">
+        @if (string.IsNullOrEmpty(Value))
+        {
+            <span class="wps-ph">— select —</span>
+        }
+        else
+        {
+            @SelectedText
+        }
+    </div>
+    @if (_open)
+    {
+        <div class="wps-backdrop" @onclick="Close"></div>
+        <ul class="wps-list" role="listbox">
+            <li class="wps-ph @(string.IsNullOrEmpty(Value) ? "wps-sel" : "")" @onclick="() => Pick(null)">— select —</li>
+            @foreach (var opt in TermSvc.OptionsFor(ValueSetId))
+            {
+                var v = opt.FshValue;
+                <li class="@(v == Value ? "wps-sel" : "")" @onclick="() => Pick(v)">@opt.Display</li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter] public string  ValueSetId { get; set; } = string.Empty;
+    [Parameter] public string  CssClass   { get; set; } = string.Empty;
+    [Parameter] public string  DataCtx    { get; set; } = string.Empty;
+    [Parameter] public string? Value      { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    private bool _open;
+
+    // Display text of the selected option; a saved value not (or no longer) in the list is shown as stored
+    private string SelectedText =>
+        TermSvc.OptionsFor(ValueSetId).FirstOrDefault(o => o.FshValue == Value)?.Display ?? Value ?? string.Empty;
+
+    private void Toggle() => _open = !_open;
+    private void Close() => _open = false;
+
+    private async Task Pick(string? v)
+    {
+        _open = false;
+        await ValueChanged.InvokeAsync(v);
+    }
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" || e.Key == " ") _open = !_open;
+        else if (e.Key == "Escape") _open = false;
+    }
+}

@@ -61,7 +61,8 @@ xxx
 * extension[m11-research-study].extension[versionDate].valueDate = {{C93813}} //2017-10-01
 
 // Approx. Enrolled at Time of Sponsor Approval:
-* extension[m11-research-study].extension[m11-protocol-amendment][=].extension[scopeImpact][+].extension[number].valuePositiveInt = {{C218478}} //234
+* extension[m11-research-study].extension[m11-protocol-amendment][=].extension[scopeImpact][+].extension[number].valueInteger = {{C218478}} //234
+* extension[m11-research-study].extension[m11-protocol-amendment][=].extension[scopeImpact][+].extension[number].valueQuantity = {{C218478}} //12.3%
 * extension[m11-research-study].extension[m11-protocol-amendment][=].extension[scopeImpact][=].extension[scope].valueCodeableConcept = {{C218695}} //$NCIT#C41065  "Locally"
 
 }}

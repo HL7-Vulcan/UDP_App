@@ -106,9 +106,9 @@ public class DataService12
         var tablePath = Path.Combine(_env.ContentRootPath, "Templates", "Section_12_Table_Template.fsh");
 
         string main, tbl;
-        try { main = File.ReadAllText(mainPath);  }
+        try { main = TokenParser.ReadTemplate(mainPath);  }
         catch { return "// Section 12 FSH template not found."; }
-        try { tbl  = File.ReadAllText(tablePath); }
+        try { tbl  = TokenParser.ReadTemplate(tablePath); }
         catch { return "// Section 12 table template not found."; }
 
         // ── Fixed field substitutions in main template ─────────────────────
@@ -193,6 +193,10 @@ public class DataService12
             // Static identifier tokens outside REPEAT — drop only the pre-REPEAT lines
             block = RemoveLinesBeforeRepeat(block, "{{C132351}}");
             block = RemoveLinesBeforeRepeat(block, "{{C218477}}");
+            // C218478 has an integer row and a percentage (Quantity) row; give each its own token so only
+            // the row that matches the entered value survives (the other resolves to null and is dropped).
+            block = block.Replace("valueInteger = {{C218478}}",  "valueInteger = {{C218478_INT}}")
+                         .Replace("valueQuantity = {{C218478}}", "valueQuantity = {{C218478_QTY}}");
 
             // Build iterations: rows 1..amendCount only (Original Protocol is not an amendment)
             var amendIter = Enumerable.Range(1, amendCount).Select(r =>
@@ -208,12 +212,14 @@ public class DataService12
                     string.IsNullOrWhiteSpace(enrol) && string.IsNullOrWhiteSpace(scope))
                     return ((Func<string, string?>?)null, Enumerable.Empty<string>());
 
+                var enrolKind = EnrollmentValue.Parse(enrol, out var enrolLit);
                 var origProto = model.AmendData.TryGetValue("C218672", out var opv) ? opv : string.Empty;
                 Func<string, string?> fv = key => key switch
                 {
                     "C218477" => NullIfEmpty(TokenParser.FhirEscape(id477)),
                     "C93813"  => NullIfEmpty(TokenParser.FhirEscape(date)),
-                    "C218478" => NullIfEmpty(TokenParser.FhirEscape(enrol)),
+                    "C218478_INT" => enrolKind == EnrollmentKind.Integer ? enrolLit : null,
+                    "C218478_QTY" => enrolKind == EnrollmentKind.Percent ? enrolLit : null,
                     "C218695" => NullIfEmpty(TokenParser.FhirEscape(scope)),
                     "C218672" => NullIfEmpty(TokenParser.FhirEscape(origProto)),
                     "C218673" => NullIfEmpty(TokenParser.FhirEscape(scope673)),

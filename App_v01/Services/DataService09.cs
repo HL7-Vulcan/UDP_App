@@ -76,9 +76,9 @@ public class DataService09
         var tableTemplatePath = Path.Combine(_env.ContentRootPath, "Templates", "Section_09_Table_Template.fsh");
 
         string mainTemplate, tableTemplate;
-        try { mainTemplate  = File.ReadAllText(mainTemplatePath);  }
+        try { mainTemplate  = TokenParser.ReadTemplate(mainTemplatePath);  }
         catch { return $"Error: could not read template file at {mainTemplatePath}"; }
-        try { tableTemplate = File.ReadAllText(tableTemplatePath); }
+        try { tableTemplate = TokenParser.ReadTemplate(tableTemplatePath); }
         catch { return $"Error: could not read template file at {tableTemplatePath}"; }
 
         // ── Fixed field substitutions ──────────────────────────────
@@ -110,32 +110,50 @@ public class DataService09
         // Build one table instance per row, collect entry references
         var rowCount     = Math.Max(1, model.RptRows);
         var sb           = new System.Text.StringBuilder();
+        var rowCodes     = new[] { "C218784","C222263","C218785","C218786","C218787","C218788","C218789","C218790" };
+        var keptRowIds   = new List<string>();
 
         for (int r = 1; r <= rowCount; r++)
         {
-            var rowId = $"ReportingTable-Row{r}";
-
-            // Substitute {{TABLE_ROW_X}} with the row instance id
-            var rowBlock = tableTemplate.Replace("{{TABLE_ROW_X}}", rowId);
-
-            // Substitute per-row fields: {{C218784}} -> value from C218784_r{r}
-            var rowCodes = new[] { "C218784","C222263","C218785","C218786","C218787","C218788","C218789","C218790" };
+            // Rules for rows with no data: a row where every field is empty is not written to FSH and is not
+            // referenced from the section; within a written row, any line whose only token is empty is dropped.
+            var vals = new Dictionary<string, string?>();
             foreach (var code in rowCodes)
             {
-                var key = $"{code}_r{r}";
-                var val = TokenParser.FhirEscape(Unescape(model.RptTableData.TryGetValue(key, out var v) ? v : string.Empty));
-                rowBlock = rowBlock.Replace("{{" + code + "}}", val);
-                // Table template uses C28784 (typo in template) - also replace that
-                rowBlock = rowBlock.Replace("{{C28784}}", TokenParser.FhirEscape(Unescape(model.RptTableData.TryGetValue($"C218784_r{r}", out var v2) ? v2 : string.Empty)));
+                var raw = model.RptTableData.TryGetValue($"{code}_r{r}", out var v) ? v : string.Empty;
+                vals[code] = string.IsNullOrWhiteSpace(raw) ? null : TokenParser.FhirEscape(Unescape(raw));
             }
+            // C222263 (other event type) only applies when the event type is Other (NCIT C17649)
+            if (!(model.RptTableData.TryGetValue($"C218784_r{r}", out var evt) && evt.Contains("C17649", StringComparison.Ordinal)))
+                vals["C222263"] = null;
+            if (vals.Values.All(v => v is null)) continue;
 
+            var rowId = $"ReportingTable-Row{r}";
+            keptRowIds.Add(rowId);
+            vals["TABLE_ROW_X"] = rowId;
+
+            // Reportable Period Start/End may be a date or a string: keep only the template row that fits
+            // (.valueDate for something that converts to a date, .valueString otherwise).
+            var rowTpl = tableTemplate;
+            foreach (var dc in new[] { "C218786", "C218787" })
+            {
+                var kind = FlexibleDate.Classify(model.RptTableData.TryGetValue($"{dc}_r{r}", out var dv) ? dv : null, out var dval);
+                vals[dc] = kind == FlexibleDateKind.None ? null
+                         : kind == FlexibleDateKind.Date ? dval
+                         : TokenParser.FhirEscape(Unescape(dval));
+                rowTpl = KeepDateOrStringRow(rowTpl, dc, kind);
+            }
+            // Table template uses C28784 (typo in template) - it is the Event Type, C218784
+            vals["C28784"] = vals["C218784"];
+            Func<string, string?> get = k => vals.TryGetValue(k, out var x) ? x : "{{" + k + "}}";
+
+            var rowBlock = TokenParser.Substitute(TokenParser.DropEmptyTokenLines(rowTpl, get), get);
             sb.AppendLine();
             sb.Append(rowBlock);
         }
 
-        // Expand {{REPEAT...}} using bracket-matched parser
-        var rowIds09 = Enumerable.Range(1, rowCount).Select(ri => $"ReportingTable-Row{ri}");
-        var repeatResult09 = TokenParser.FindAndExpandRepeat(mainTemplate, rowIds09);
+        // Expand {{REPEAT...}} (one entry per written row) using bracket-matched parser
+        var repeatResult09 = TokenParser.FindAndExpandRepeat(mainTemplate, keptRowIds);
         if (repeatResult09.HasValue)
         {
             var (expanded09, ms09, ml09) = repeatResult09.Value;
@@ -169,4 +187,18 @@ public class DataService09
 
     private static string Unescape(string v) =>
         v.Replace("&quot;", "\"").Replace("&amp;", "&").Replace("&lt;", "<").Replace("&gt;", ">");
+    /// <summary>Remove the template row (.valueDate or .valueString) that does not fit the entered value for {{token}}.</summary>
+    private static string KeepDateOrStringRow(string tpl, string token, FlexibleDateKind kind)
+    {
+        string? drop = kind == FlexibleDateKind.Date ? ".valueString" : kind == FlexibleDateKind.Text ? ".valueDate" : null;
+        var lines = tpl.Split('\n').ToList();
+        for (int i = lines.Count - 1; i >= 0; i--)
+        {
+            if (!lines[i].Contains("{{" + token + "}}", StringComparison.Ordinal)) continue;
+            bool isDate = lines[i].Contains(".valueDate", StringComparison.Ordinal);
+            bool isStr  = lines[i].Contains(".valueString", StringComparison.Ordinal);
+            if ((drop == ".valueString" && isStr) || (drop == ".valueDate" && isDate)) lines.RemoveAt(i);
+        }
+        return string.Join("\n", lines);
+    }
 }

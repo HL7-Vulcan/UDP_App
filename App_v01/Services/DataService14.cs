@@ -33,7 +33,7 @@ public class DataService14
     public string ToFsh(Section14Model m)
     {
         var path = Path.Combine(_env.ContentRootPath, "Templates", "Section_14_Template.fsh");
-        try { return File.ReadAllText(path).Replace("{{C184397}}", m.C184397 ?? string.Empty); }
+        try { return TokenParser.ReadTemplate(path).Replace("{{C184397}}", m.C184397 ?? string.Empty); }
         catch { return "// Section 14 FSH template not found."; }
     }
     public (Section14Model? Model, string? Error) LoadSample()

@@ -55,9 +55,9 @@
   "ChgData": {
     "C218483_r1": "Updated safety monitoring schedule — DSMB review frequency increased from 6-monthly to 3-monthly.",
     "C181233_r1": "Interim safety data indicated a need for more frequent safety oversight.",
-    "C218479_r1": "$NCIT#C217349 \"Section 8\"",
+    "C218479_r1": "$NCIT#C218590 \"ICH M11 Protocol Section 8 TRIAL ASSESSMENTS AND PROCEDURES\"",
     "C218483_r2": "Rescue medication protocol clarified to include oral corticosteroids as second-line option.",
     "C181233_r2": "Feedback from investigator sites indicated ambiguity in the original wording.",
-    "C218479_r2": "$NCIT#C217347 \"Section 6\""
+    "C218479_r2": "$NCIT#C218560 \"ICH M11 Protocol Section 6 TRIAL INTERVENTION AND CONCOMITANT THERAPY\""
   }
 }

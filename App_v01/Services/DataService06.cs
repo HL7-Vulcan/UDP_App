@@ -69,9 +69,9 @@ public class DataService06
         var mainPath  = Path.Combine(_env.ContentRootPath, "Templates", "Section_06_Template.fsh");
         var tablePath = Path.Combine(_env.ContentRootPath, "Templates", "Section_06_Table_Template.fsh");
         string main, tbl;
-        try { main = File.ReadAllText(mainPath); }
+        try { main = TokenParser.ReadTemplate(mainPath); }
         catch { return $"Error: could not read {mainPath}"; }
-        try { tbl  = File.ReadAllText(tablePath); }
+        try { tbl  = TokenParser.ReadTemplate(tablePath); }
         catch { return $"Error: could not read {tablePath}"; }
 
         var fields = new Dictionary<string, string?>
@@ -90,21 +90,30 @@ public class DataService06
         var rowCount   = Math.Max(1, model.TblRows);
         var rowBlocks  = new StringBuilder();
         var tblCodes   = new[] {"C93729","C172457","C177930","C98747","C42636","C142517","C94394","C38114","C15697","C218748","C218749","C218750"};
+        var keptRowIds = new List<string>();
 
         for (int r = 1; r <= rowCount; r++)
         {
-            var rowId = $"InterventionTable-Row{r}";
-            var rowBlock = tbl.Replace("{{TABLE_ROW_X}}", rowId);
+            // Rules for rows with no data: a row where every field is empty is not written to FSH and is not
+            // referenced from the section; within a written row, any line whose only token is empty is dropped.
+            var vals = new Dictionary<string, string?>();
             foreach (var code in tblCodes)
             {
-                var val = model.TblData.TryGetValue($"{code}_r{r}", out var v) ? v : string.Empty;
-                rowBlock = rowBlock.Replace("{{" + code + "}}", TokenParser.FhirEscape(val));
+                var raw = model.TblData.TryGetValue($"{code}_r{r}", out var v) ? v : string.Empty;
+                vals[code] = string.IsNullOrWhiteSpace(raw) ? null : TokenParser.FhirEscape(raw);
             }
+            if (vals.Values.All(v => v is null)) continue;
+
+            var rowId = $"InterventionTable-Row{r}";
+            keptRowIds.Add(rowId);
+            vals["TABLE_ROW_X"] = rowId;
+            Func<string, string?> get = k => vals.TryGetValue(k, out var x) ? x : "{{" + k + "}}";
+
+            var rowBlock = TokenParser.Substitute(TokenParser.DropEmptyTokenLines(tbl, get), get);
             rowBlocks.AppendLine(); rowBlocks.Append(rowBlock);
         }
-        // Expand {{REPEAT...}} using bracket-matched parser
-        var rowIds06 = Enumerable.Range(1, rowCount).Select(ri => $"InterventionTable-Row{ri}");
-        var repeatResult06 = TokenParser.FindAndExpandRepeat(main, rowIds06);
+        // Expand {{REPEAT...}} (one entry per written row) using bracket-matched parser
+        var repeatResult06 = TokenParser.FindAndExpandRepeat(main, keptRowIds);
         if (repeatResult06.HasValue)
         {
             var (expanded06, ms06, ml06) = repeatResult06.Value;

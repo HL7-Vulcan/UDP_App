@@ -1,9 +1,22 @@
 //--------------------------------------------------------------------------------------
 //
+Profile: M11-Intervention-Table
+Parent: ActivityDefinition
+Id: m11-intervention-table
+Description: """Profile of ActivityDefinition to be used as an Arm definition according to M11 Table of interventions """
+* insert rs-copyright-structure
+* ^extension[$ext-fmm].valueInteger = 2
+* ^status = #active
+
+* extension contains
+  m11-intervention named intervention 0..* MS 
+  
+//--------------------------------------------------------------------------------------
+//
 Extension: M11_Intervention
 Id: m11-intervention
 Description: """M11 Table of interventions"""
-//Context: M11_ResearchStudyProfile
+Context: ActivityDefinition
 * insert rs-copyright-structure
 * ^extension[$ext-fmm].valueInteger = 2
 * ^extension[$ext-wg].valueCode = #brr
@@ -47,23 +60,7 @@ Description: "At least one of approvalDate or signatureUrl SHOULD be populated."
 Expression: "extension.where(url = 'approvalDate').exists() or extension.where(url = 'signatureUrl').exists()"
 Severity: #warning */
 
-//--------------------------------------------------------------------------------------
-//
-Profile: M11-Intervention-Table
-Parent: ActivityDefinition
-Id: m11-intervention-table
-Description: """Profile of ActivityDefinition to be used as an Arm definition according to M11 Table of interventions """
-* insert rs-copyright-structure
-* ^extension[$ext-fmm].valueInteger = 2
-* ^status = #active
-
-* extension contains
-  m11-intervention named intervention 0..* MS 
 
 
 
-//--------------------------------------------------------------------------------------
-// Value sets moved to M11Additional.fsh:
-//   m11-use-code-vs (C217285), m11-imp-nimp-type-vs (C217286), m11-source-code-vs (C217052)
-// Value sets not yet in TerminologyService (kept for reference — not moved):
-//   m11-arm-type-vs (C217283), m11-intervention-type-vs (C217284)
+

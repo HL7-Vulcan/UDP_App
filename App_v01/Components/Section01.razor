@@ -738,7 +738,7 @@
         CtxValueSetId    = FieldValueSets.TryGetValue(baseId, out var vsId) ? vsId : string.Empty;
         var vs           = string.IsNullOrEmpty(CtxValueSetId) ? null : TermSvc.Get(CtxValueSetId);
         CtxValueSetCCode = vs?.CCode ?? string.Empty;
-        CtxValueSetName  = vs == null ? string.Empty : $"{vs.Name}  {vs.Id}";
+        CtxValueSetName  = vs == null ? string.Empty : TermSvc.DisplayNameWithId(vs);
         StateHasChanged(); await JS.InvokeVoidAsync("udpShowCtxMenu", "s1-ctx-menu", x, y);
     }
     [JSInvokable] public void OnCtxMenuClosed() { }

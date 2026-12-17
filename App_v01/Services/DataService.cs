@@ -62,7 +62,7 @@ public class DataService
         string template;
         try
         {
-            template = File.ReadAllText(templatePath);
+            template = TokenParser.ReadTemplate(templatePath);
         }
         catch
         {
@@ -209,8 +209,8 @@ public class DataService
         string mainTemplate, instanceTemplate;
         try
         {
-            mainTemplate     = File.ReadAllText(Path.Combine(templatesDir, "Section_03_Template.fsh"));
-            instanceTemplate = File.ReadAllText(Path.Combine(templatesDir, "Section_03_Primary_Template.fsh"));
+            mainTemplate     = TokenParser.ReadTemplate(Path.Combine(templatesDir, "Section_03_Template.fsh"));
+            instanceTemplate = TokenParser.ReadTemplate(Path.Combine(templatesDir, "Section_03_Primary_Template.fsh"));
         }
         catch (Exception ex)
         {

@@ -86,9 +86,9 @@ public class DataService01
         var tablePath = Path.Combine(_env.ContentRootPath, "Templates", "Section_01_Table_Template.fsh");
         var compPath  = Path.Combine(_env.ContentRootPath, "Templates", "Section_01_Comparator_Product.fsh");
         string main, tbl, comp;
-        try { main = File.ReadAllText(mainPath);  } catch { return $"Error: could not read {mainPath}"; }
-        try { tbl  = File.ReadAllText(tablePath); } catch { return $"Error: could not read {tablePath}"; }
-        try { comp = File.ReadAllText(compPath);  } catch { return $"Error: could not read {compPath}"; }
+        try { main = TokenParser.ReadTemplate(mainPath);  } catch { return $"Error: could not read {mainPath}"; }
+        try { tbl  = TokenParser.ReadTemplate(tablePath); } catch { return $"Error: could not read {tablePath}"; }
+        try { comp = TokenParser.ReadTemplate(compPath);  } catch { return $"Error: could not read {compPath}"; }
 
         var tableId      = string.IsNullOrWhiteSpace(model.TABLE_X)             ? "DesignTable-01"       : model.TABLE_X!;
         var comparatorId = string.IsNullOrWhiteSpace(model.COMPARATOR_PRODUCT)  ? "ComparatorProduct-01" : model.COMPARATOR_PRODUCT!;

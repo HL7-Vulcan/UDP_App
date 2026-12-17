@@ -28,10 +28,10 @@
     "ChgData": {
       "C218483_r1": "Updated exclusion criterion 4 to exclude patients with elevated liver enzymes (ALT >3× ULN at screening).",
       "C181233_r1": "New safety signal identified in interim data review: hepatic enzyme elevation in 5% of participants in the inhaled Exoticillin arm.",
-      "C218479_r1": "$NCIT#C217346 \"Section 5\"",
+      "C218479_r1": "$NCIT#C218547 \"ICH M11 Protocol Section 5 TRIAL POPULATION\"",
       "C218483_r2": "Added additional safety monitoring visit at Week 12 for all enrolled participants (liver-function tests: ALT, AST, bilirubin).",
       "C181233_r2": "Required by updated safety monitoring plan in response to interim safety signal.",
-      "C218479_r2": "$NCIT#C217348 \"Section 7\""
+      "C218479_r2": "$NCIT#C218583 \"ICH M11 Protocol Section 7 PARTICIPANT DISCONTINUATION OF TRIAL INTERVENTION AND DISCONTINUATION OR WITHDRAWAL FROM TRIAL\""
     }
   },
   {
@@ -63,10 +63,10 @@
     "ChgData": {
       "C218483_r1": "Widened upper age eligibility criterion from 65 years to 75 years for Japanese sites.",
       "C181233_r1": "Recruitment modelling indicates insufficient eligible participants at approved sites under the current age criterion to meet enrolment target within timeline.",
-      "C218479_r1": "$NCIT#C217346 \"Section 5\"",
+      "C218479_r1": "$NCIT#C218547 \"ICH M11 Protocol Section 5 TRIAL POPULATION\"",
       "C218483_r2": "Added 6 additional Japanese investigational sites (site numbers JP-009 through JP-014).",
       "C181233_r2": "Expansion of site network required to access sufficient eligible patient population given the age-criterion relaxation alone is projected to be insufficient.",
-      "C218479_r2": "$NCIT#C217352 \"Section 11\""
+      "C218479_r2": "$NCIT#C218649 \"ICH M11 Protocol Section 11 TRIAL OVERSIGHT AND OTHER GENERAL CONSIDERATIONS\""
     }
   },
   {
@@ -98,13 +98,13 @@
     "ChgData": {
       "C218483_r1": "Revised Section 8.4 (Biospecimen Handling) to specify storage temperature as −80 °C ± 10 °C and maximum freeze-thaw cycles as 2, applicable to site DE-007 only.",
       "C181233_r1": "BfArM inspection finding (Ref: BfArM-2025-DE007-INS-04): site-specific clarification required for biospecimen storage conditions.",
-      "C218479_r1": "$NCIT#C217349 \"Section 8\"",
+      "C218479_r1": "$NCIT#C218590 \"ICH M11 Protocol Section 8 TRIAL ASSESSMENTS AND PROCEDURES\"",
       "C218483_r2": "Corrected mistranslation in German-language Patient Information Sheet v1.2: 'Teilnahme ist obligatorisch' amended to 'Teilnahme ist freiwillig' (participation is voluntary, not mandatory) in the sub-study consent section.",
       "C181233_r2": "Internal QC review (QC-2025-112) identified mistranslation that incorrectly described optional sub-study participation as mandatory.",
-      "C218479_r2": "$NCIT#C217356 \"Section Title Page\"",
+      "C218479_r2": "$NCIT#C222769 \"ICH M11 Protocol Section Title Page\"",
       "C218483_r3": "Updated site DE-007 contact details: Principal Investigator changed from Dr. H. Brandt to Dr. A. Müller effective 1 February 2026 following PI transfer.",
       "C181233_r3": "Site-initiated PI transfer approved by Ethics Committee (EC Ref: LMU-2025-487) and notified to BfArM.",
-      "C218479_r3": "$NCIT#C217356 \"Section Title Page\""
+      "C218479_r3": "$NCIT#C222769 \"ICH M11 Protocol Section Title Page\""
     }
   }
 ]

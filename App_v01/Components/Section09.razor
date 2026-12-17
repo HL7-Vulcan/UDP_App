@@ -34,6 +34,7 @@
     textarea.fb::placeholder { color:#9a7ab5; font-style:italic; }
     textarea.fb.req-empty { border-bottom:2px solid #c00; background:#f5d0d0; }
     textarea.fb.cond { border-bottom-style:dashed; }
+    textarea.fb-off { background:#e6e6e6 !important; color:#8a8a8a !important; cursor:not-allowed !important; }
     /* Reporting table */
     .rpt-tbl { width:100%; border-collapse:collapse; margin:8px 0; font-size:9pt; table-layout:fixed; }
     .rpt-tbl th { background:#404040; color:#fff; font-family:Arial,sans-serif; font-weight:700; font-size:8.5pt; padding:4px 5px; text-align:left; border:1px solid #555; word-wrap:break-word; }
@@ -410,6 +411,16 @@
     private string GetTbl(string key) =>
         Model.RptTableData.TryGetValue(key, out var v) ? v : string.Empty;
 
+    // C222263 (other event type) applies only when C218784 is Other (NCIT C17649)
+    private bool IsOtherEvent(int row) => GetTbl($"C218784_r{row}").Contains("C17649", StringComparison.Ordinal);
+
+    private void OnEventTypeChanged(int row)
+    {
+        if (!IsOtherEvent(row)) Model.RptTableData[$"C222263_r{row}"] = string.Empty;   // no stale "other" text
+        AutoSave();
+        StateHasChanged();
+    }
+
     private void SetTbl(string key, string? value)
     {
         Model.RptTableData[key] = value ?? string.Empty;
@@ -442,7 +453,7 @@
                             <div class="field-wrap">
                                 <select data-ctx="@evtKey" class="fb-sel"
                                     @bind="Model.RptTableData[evtKey]"
-                                    @bind:after="AutoSave">
+                                    @bind:after="@(() => OnEventTypeChanged(row))">
                                     <option value="">-- Select event type --</option>
                                     <option value="$NCIT#C41331 &quot;Adverse Event&quot;">Adverse Event</option>
                                     <option value="$NCIT#C41335 &quot;Serious Adverse Event&quot;">Serious Adverse Event</option>
@@ -456,9 +467,11 @@
                                     <option value="$NCIT#C17649 &quot;Other&quot;">Other</option>
                                 </select>
                             </div>
-                            <div class="field-wrap">
-                                <textarea data-ctx="C222263_r@(row)" class="fb cond" rows="2"
-                                    placeholder="@RptColPh("C222263")"
+                            @{ var otherOk = IsOtherEvent(row); }
+                            <div class="field-wrap" data-ctx-wrap="@(otherOk ? null : $"C222263_r{row}")">
+                                <textarea data-ctx="@(otherOk ? $"C222263_r{row}" : null)" class="fb cond @(otherOk ? "" : "fb-off")" rows="2"
+                                    placeholder="@(otherOk ? RptColPh("C222263") : "Only used when the event type is Other")"
+                                    disabled="@(!otherOk)"
                                     value="@GetTbl($"C222263_r{row}")"
                                     @oninput="@(e => SetTbl($"C222263_r{row}", e.Value?.ToString()))"></textarea>
                             </div>
@@ -476,14 +489,22 @@
                             </td>
                         }
                         <td>
-                            <input type="date" class="fb-date"
+                            <input type="text" class="fb-date" placeholder="e.g. 2024-01-15"
                                 value="@GetTbl($"C218786_r{row}")"
-                                @onchange="@(e => SetTbl($"C218786_r{row}", e.Value?.ToString()))" />
+                                @oninput="@(e => SetTbl($"C218786_r{row}", e.Value?.ToString()))" />
+                            @if (FlexibleDate.Warning(GetTbl($"C218786_r{row}")) is { } dateWarnC218786)
+                            {
+                                <div style="color:#b45f06; font-size:9pt; margin-top:2px;">⚠ @dateWarnC218786</div>
+                            }
                         </td>
                         <td>
-                            <input type="date" class="fb-date"
+                            <input type="text" class="fb-date" placeholder="e.g. 2024-01-15"
                                 value="@GetTbl($"C218787_r{row}")"
-                                @onchange="@(e => SetTbl($"C218787_r{row}", e.Value?.ToString()))" />
+                                @oninput="@(e => SetTbl($"C218787_r{row}", e.Value?.ToString()))" />
+                            @if (FlexibleDate.Warning(GetTbl($"C218787_r{row}")) is { } dateWarnC218787)
+                            {
+                                <div style="color:#b45f06; font-size:9pt; margin-top:2px;">⚠ @dateWarnC218787</div>
+                            }
                         </td>
                         @foreach (var col in new[]{"C218788","C218789","C218790"})
                         {
@@ -691,7 +712,7 @@
         CtxValueSetId    = FieldValueSets.TryGetValue(baseCode, out var vsId) ? vsId : string.Empty;
         var vs           = string.IsNullOrEmpty(CtxValueSetId) ? null : TermSvc.Get(CtxValueSetId);
         CtxValueSetCCode = vs?.CCode ?? string.Empty;
-        CtxValueSetName  = vs == null ? string.Empty : $"{vs.Name}  {vs.Id}";
+        CtxValueSetName  = vs == null ? string.Empty : TermSvc.DisplayNameWithId(vs);
         StateHasChanged();
         await JS.InvokeVoidAsync("udpShowCtxMenu", "s9-ctx-menu", x, y);
     }

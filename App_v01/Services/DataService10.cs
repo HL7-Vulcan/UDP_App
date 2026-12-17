@@ -88,7 +88,7 @@ public class DataService10
     {
         var path = Path.Combine(_env.ContentRootPath, "Templates", "Section_10_Template.fsh");
         string tpl;
-        try { tpl = File.ReadAllText(path); }
+        try { tpl = TokenParser.ReadTemplate(path); }
         catch { return "// Section 10 FSH template not found."; }
 
         // ── Fixed field substitutions ────────────────────────────────────────

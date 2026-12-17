@@ -54,7 +54,7 @@ public class DataService08
     {
         var path = Path.Combine(_env.ContentRootPath, "Templates", "Section_08_Template.fsh");
         string template;
-        try { template = File.ReadAllText(path); }
+        try { template = TokenParser.ReadTemplate(path); }
         catch { return $"Error: could not read {path}"; }
         var fields = new Dictionary<string, string?>
         {

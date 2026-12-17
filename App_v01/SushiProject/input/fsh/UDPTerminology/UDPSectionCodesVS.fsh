@@ -1,16 +1,16 @@
-ValueSet: UDPSectionCodes03VS
-Id: udp-section-codes-03-vs
-Title: "UDP Section Codes Value Set - section 3 only"
-Description: """Codes representing parts of section 3 of M11."""
-* insert rs-copyright-terminology
-* ^status = #active
-* ^extension[$ext-fmm].valueInteger = 2
-* ^experimental = false
-* ^status = #active
-* ^publisher = "UDP"
-* $NCIT#C218528  "ICH M11 Protocol Section 3.1.1 Primary Objective"
-* $NCIT#C218530  "ICH M11 Protocol Section 3.2.1 Secondary Objective"
-* $NCIT#C218532  "ICH M11 Protocol Section 3.3.1 Exploratory Objective"
+// ValueSet: UDPSectionCodes03VS
+// Id: udp-section-codes-03-vs
+// Title: "UDP Section Codes Value Set - section 3 only"
+// Description: """Codes representing parts of section 3 of M11."""
+// * insert rs-copyright-terminology
+// * ^status = #active
+// * ^extension[$ext-fmm].valueInteger = 2
+// * ^experimental = false
+// * ^status = #active
+// * ^publisher = "UDP"
+// * $NCIT#C218528  "ICH M11 Protocol Section 3.1.1 Primary Objective"
+// * $NCIT#C218530  "ICH M11 Protocol Section 3.2.1 Secondary Objective"
+// * $NCIT#C218532  "ICH M11 Protocol Section 3.3.1 Exploratory Objective"
 
 
 ValueSet: UDPSectionCodesVS

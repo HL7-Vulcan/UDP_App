@@ -65,13 +65,15 @@
     .ctx-row label { font-weight:700; white-space:nowrap; min-width:100px; color:#333; }
     .ctx-row span  { color:#555; word-break:break-all; }
     .ctx-div  { border:none; border-top:1px solid #e0e0e0; margin:8px 0; }
-    .ctx-guide { font-size:9.5pt; color:#444; line-height:1.5; }
+    .ctx-guide { font-size:9.5pt; color:#444; line-height:1.5; white-space:pre-line; }
     /* Read-only from store — looks normal but not interactive */
     .ro-sel, .ro-inp, .ro-ta {
         opacity:1 !important; cursor:default !important;
         background:#f7f7f7 !important; color:#222 !important;
         pointer-events:none;
     }
+    /* Field not mapped to FHIR in the template: greyed out and locked */
+    .fb-off { background:#e6e6e6 !important; color:#8a8a8a !important; cursor:not-allowed !important; }
     /* Amendment inactive overlay */
     .amend-inactive { position:relative; }
     .amend-inactive::after { content:""; position:absolute; inset:0; background:rgba(240,240,240,0.65); cursor:not-allowed; pointer-events:none; border-radius:2px; }
@@ -279,9 +281,13 @@
             <td>
                 <div class="type-badge">Approval Date (conditional date)</div>
                 <input data-ctx="C132352" class="fb" type="text" placeholder="yyyy-mm-dd" @bind="Model.C132352" @bind:event="oninput" @bind:after="AutoSave" />
-                <div class="type-badge" style="margin-top:6px;">Signature Location (conditional string)</div>
+                <div class="type-badge" style="margin-top:6px;">Approval Location (conditional string or URL)</div>
                 <input data-ctx="C218484" class="fb" type="text" placeholder="State location of sponsor approval information"
-                    @bind="Model.C218484" @bind:event="oninput" @bind:after="AutoSave" /></td>
+                    @bind="Model.C218484" @bind:event="oninput" @bind:after="AutoSave" />
+                @if (SignatureLocation.Warning(Model.C218484) is { } sigWarn)
+                {
+                    <div style="color:#b45f06; font-size:9.5pt; margin-top:3px;">⚠ @sigWarn</div>
+                }</td>
         </tr>
     </table>
 
@@ -291,11 +297,15 @@
             <td class="lbl">Sponsor Signatory:</td>
             <td>
                 <div class="type-badge">optional string</div>
-                <textarea data-ctx="C222014" class="fb" rows="2" placeholder="Enter sponsor signatory (name, title, signature and date)"
-                    @bind="Model.C222014" @bind:event="oninput" @bind:after="AutoSave"></textarea>
-                <div class="type-badge" style="margin-top:6px;">Location (optional string)</div>
+                <textarea data-ctx="C222014" class="fb @(_sigDisabled ? "fb-off" : "")" rows="2" placeholder="@(_sigDisabled ? "Not mapped to FHIR in the current template" : "Enter sponsor signatory (name, title, signature and date)")"
+                    @bind="Model.C222014" @bind:event="oninput" @bind:after="AutoSave" disabled="@_sigDisabled"></textarea>
+                <div class="type-badge" style="margin-top:6px;">Location (optional string or URL)</div>
                 <input data-ctx="C222064" class="fb" type="text" placeholder="State location where signatory information can be found"
-                    @bind="Model.C222064" @bind:event="oninput" @bind:after="AutoSave" /></td>
+                    @bind="Model.C222064" @bind:event="oninput" @bind:after="AutoSave" />
+                @if (SignatureLocation.Warning(Model.C222064) is { } sigLocWarn)
+                {
+                    <div style="color:#b45f06; font-size:9.5pt; margin-top:3px;">⚠ @sigLocWarn</div>
+                }</td>
         </tr>
     </table>
 
@@ -307,7 +317,7 @@
                 <div class="type-badge">optional string</div>
                 <textarea data-ctx="C218693" class="fb" rows="2" placeholder="Enter Medical Expert contact information"
                     @bind="Model.C218693" @bind:event="oninput" @bind:after="AutoSave"></textarea>
-                <div class="type-badge" style="margin-top:6px;">Location (optional string)</div>
+                <div class="type-badge" style="margin-top:6px;">Location (optional string or URL)</div>
                 <input data-ctx="C222063" class="fb" type="text" placeholder="State location where Medical Expert contact information can be found"
                     @bind="Model.C222063" @bind:event="oninput" @bind:after="AutoSave" /></td>
         </tr>
@@ -351,6 +361,10 @@
                 <input data-ctx="C218478" class="fb @(AmendFromStore ? "ro-inp" : "")" type="text" placeholder="Approximately #/% enrolled"
                     @bind="Model.C218478" @bind:event="oninput" @bind:after="AutoSave" disabled="@AmendFromStore" />
                 </div>
+                @if (EnrollmentValue.Warning(Model.C218478) is { } enrolWarn)
+                {
+                    <div style="color:#b45f06; font-size:9.5pt; margin-top:3px;">⚠ @enrolWarn</div>
+                }
                 <div class="type-badge" style="margin-top:6px;">Amendment Scope Enrollment Definition (@(AmendFromStore ? "read-only" : "conditional picklist"))</div>
                 <div data-ctx-wrap="C218695" style="position:relative">
                 <PicklistSelect ValueSetId="m11-amendment-scope-enrollment-vs" CssClass="@("fb-sel" + (AmendFromStore ? " ro-sel" : ""))"
@@ -456,7 +470,7 @@
                         @oninput="@(e => SetChg($"C181233_r{r}", e.Value?.ToString()))" disabled="@AmendFromStore"></textarea></div></td>
                     <td>
                         <div data-ctx-wrap="C218479" style="position:relative">
-                        <PicklistSelect ValueSetId="m11-protocol-section-vs" CssClass="@("fb-sel" + (AmendFromStore ? " ro-sel" : ""))"
+                        <PicklistSelect ValueSetId="udp-section-codes-vs" CssClass="@("fb-sel" + (AmendFromStore ? " ro-sel" : ""))"
                             DataCtx="C218479"
                             Value="@GetChg($"C218479_r{r}")"
                             ValueChanged="@(v => SetChg($"C218479_r{r}", v))" />
@@ -599,6 +613,10 @@
 </div>
 
 @code {
+    // C222014 is greyed out and locked when the template has its line commented out (not mapped to FHIR)
+    private bool _sigDisabled;
+    protected override void OnInitialized() => _sigDisabled = DataSvc.IsFieldCommentedOut("C222014");
+
     private TitlePageModel Model = new();
     private List<int> ChgRows = new() { 1 };
     private int _nextChgRow = 2;
@@ -630,7 +648,7 @@
         ["C218697"] = "m11-study-amendment-reason-vs", // Secondary Reason for Amendment
         ["C218698"] = "m11-yes-no-vs",           // Substantial Impact on Safety or Rights
         ["C218700"] = "m11-yes-no-vs",           // Substantial Impact on Reliability
-        ["C218479"] = "m11-protocol-section-vs",// Protocol Section (change log)
+        ["C218479"] = "udp-section-codes-vs",// Protocol Section (change log)
     };
     private System.Threading.Timer? _statusTimer;
     private DotNetObjectReference<TitlePage>? _objRef;
@@ -957,7 +975,7 @@
         CtxValueSetId    = FieldValueSets.TryGetValue(baseId, out var vsId) ? vsId : string.Empty;
         var vs           = string.IsNullOrEmpty(CtxValueSetId) ? null : TermSvc.Get(CtxValueSetId);
         CtxValueSetCCode = vs?.CCode ?? string.Empty;
-        CtxValueSetName  = vs == null ? string.Empty : $"{vs.Name}  {vs.Id}";
+        CtxValueSetName  = vs == null ? string.Empty : TermSvc.DisplayNameWithId(vs);
         StateHasChanged(); await JS.InvokeVoidAsync("udpShowCtxMenu", "tp-ctx-menu", x, y);
     }
     [JSInvokable] public void OnCtxMenuClosed() { }

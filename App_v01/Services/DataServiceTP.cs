@@ -68,9 +68,9 @@ public class DataServiceTP
         L("Other Regulatory Identifier",   model.C218690);
         L("Regulatory Agency",             model.C188863);
         L("Sponsor Approval Date",         model.C132352);
-        L("Signature URL",                 model.C218484);
+        L("Approval Location (" + SignatureLocationLabel(model.C218484) + ")", model.C218484);
         L("Sponsor Signatory",             model.C222014);
-        L("Signatory Location",            model.C222064);
+        L("Signatory Location (" + SignatureLocationLabel(model.C222064) + ")", model.C222064);
         L("Medical Expert Contact",        model.C218693);
         L("Medical Expert Location",       model.C222063);
         sb.AppendLine("AMENDMENT DETAILS"); sb.AppendLine(new string('-', 40));
@@ -89,11 +89,30 @@ public class DataServiceTP
         return sb.ToString();
     }
 
+    /// <summary>
+    /// True when the Title Page template mentions {{token}} only on commented-out lines (starting with //),
+    /// meaning the field is not mapped to FHIR. The page uses this to grey out and lock the field.
+    /// </summary>
+    public bool IsFieldCommentedOut(string token)
+    {
+        try
+        {
+            var tplPath = Path.Combine(_env.ContentRootPath, "Templates", "Title_Page_Template.fsh");
+            var hits = File.ReadAllLines(tplPath).Where(l => l.Contains("{{" + token + "}}", StringComparison.Ordinal)).ToList();
+            return hits.Count > 0 && hits.All(l => l.TrimStart().StartsWith("//", StringComparison.Ordinal));
+        }
+        catch { return false; }
+    }
+
     public string ToFsh(TitlePageModel model)
     {
         var tplPath = Path.Combine(_env.ContentRootPath, "Templates", "Title_Page_Template.fsh");
         string tpl;
-        try { tpl = File.ReadAllText(tplPath); } catch { return $"Error: could not read {tplPath}"; }
+        try { tpl = TokenParser.ReadTemplate(tplPath); } catch { return $"Error: could not read {tplPath}"; }
+
+        // Signature/Approval locations may be text or a URL: keep only the template row that fits the value.
+        tpl = KeepStringOrUrlRow(tpl, "C218484", model.C218484);
+        tpl = KeepStringOrUrlRow(tpl, "C222064", model.C222064);
 
         // Build a lookup of all scalar tokens (including trimmed-key variants in the template)
         var fields = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
@@ -110,8 +129,11 @@ public class DataServiceTP
             {"C218686",TokenParser.FhirEscape(model.C218686)}, {"C218687",TokenParser.FhirEscape(model.C218687)}, {"C172240",TokenParser.FhirEscape(model.C172240)},
             {"C218688",TokenParser.FhirEscape(model.C218688)}, {"C218689",TokenParser.FhirEscape(model.C218689)}, {"C218690",TokenParser.FhirEscape(model.C218690)},
             {"C188863",TokenParser.FhirEscape(model.C188863)},
-            {"C132352",TokenParser.FhirEscape(model.C132352)}, {"C218484",TokenParser.FhirEscape(model.C218484)}, {"C222014",model.C222014},
-            {"C222064",TokenParser.FhirEscape(model.C222064)}, {"C218693",TokenParser.FhirEscape(model.C218693)}, {"C222063",TokenParser.FhirEscape(model.C222063)},
+            // Locations: the row for the wrong type has already been removed (KeepStringOrUrlRow);
+            // a URL is written as typed, text is escaped like the other fields.
+            {"C218484", LocationValue(model.C218484)}, {"C222064", LocationValue(model.C222064)},
+            {"C132352",TokenParser.FhirEscape(model.C132352)}, {"C222014",model.C222014},
+            {"C218693",TokenParser.FhirEscape(model.C218693)}, {"C222063",TokenParser.FhirEscape(model.C222063)},
             // Named references — return empty when defining field is blank
             // so DropEmptyTokenLines suppresses the Reference(...) line
             {"SponsorOrganization",      !string.IsNullOrWhiteSpace(model.C222495) ? "SponsorOrganization" : null},
@@ -198,18 +220,83 @@ public class DataServiceTP
         return result;
     }
 
+    /// <summary>
+    /// The template has two rows for C218478 (Approx. Enrolled): valueInteger and valueQuantity.
+    /// Keep only the row that matches the entered value and set the token to the FSH literal for it:
+    ///   "234"   -> valueInteger row,  token 234
+    ///   "12.3%" -> valueQuantity row, token 12.3 '%'   (UCUM percent)
+    /// Empty values drop both rows. A value that is neither is omitted and noted in an FSH comment,
+    /// so it cannot produce invalid FSH.
+    /// </summary>
+    private static string SelectEnrollmentRow(string tpl, string? raw, Dictionary<string, string?> fields)
+    {
+        const string IntRow = "extension[number].valueInteger = {{C218478}}";
+        const string QtyRow = "extension[number].valueQuantity = {{C218478}}";
+
+        var value = (raw ?? string.Empty).Trim();
+        var kind  = EnrollmentValue.Parse(raw, out var literal);
+        string? keep = kind switch { EnrollmentKind.Integer => IntRow, EnrollmentKind.Percent => QtyRow, _ => null };
+
+        string? note = null;
+        if (kind == EnrollmentKind.Invalid)
+            note = $"// C218478 value \"{value.Replace("\r", " ").Replace("\n", " ").Replace("{", "(").Replace("}", ")")}\" is not a whole number or a percentage and was omitted";
+
+        var lines = tpl.Split('\n').ToList();
+        for (int i = lines.Count - 1; i >= 0; i--)
+        {
+            var line = lines[i];
+            bool isInt = line.Contains(IntRow, StringComparison.Ordinal);
+            bool isQty = line.Contains(QtyRow, StringComparison.Ordinal);
+            if (!isInt && !isQty) continue;
+            bool keepThis = (isInt && keep == IntRow) || (isQty && keep == QtyRow);
+            if (!keepThis)
+            {
+                if (note is not null && isInt) { lines[i] = note + (line.EndsWith('\r') ? "\r" : ""); note = null; }   // leave a visible note once
+                else lines.RemoveAt(i);
+            }
+        }
+
+        fields["C218478"] = literal;
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>
+    /// FSH for a single amendment record, built from Amendment_Template.fsh (the same template the
+    /// Title Page uses). Fields that live on the Title Page rather than in the amendment record
+    /// (e.g. Sponsor Protocol Identifier C132351, Original Protocol C218672) come from
+    /// <paramref name="titlePage"/> when supplied.
+    /// </summary>
+    public string AmendmentToFsh(AmendmentRecord rec, TitlePageModel? titlePage = null)
+    {
+        var m = titlePage is null
+            ? new TitlePageModel()
+            : JsonSerializer.Deserialize<TitlePageModel>(JsonSerializer.Serialize(titlePage)) ?? new TitlePageModel();
+
+        m.C181232  = rec.C181232;  m.C93813   = rec.C93813;   m.C218477  = rec.C218477;
+        m.C218673  = rec.C218673;  m.C20108   = rec.C20108;   m.C218674  = rec.C218674;
+        m.C83081   = rec.C83081;   m.C218694  = rec.C218694;  m.C218478  = rec.C218478;
+        m.C218695  = rec.C218695;  m.C218874  = rec.C218874;  m.C218696  = rec.C218696;
+        m.C218697  = rec.C218697;  m.C17649   = rec.C17649;   m.C17649_2 = rec.C17649_2;
+        m.C42581   = rec.C42581;   m.C218698  = rec.C218698;  m.C218699  = rec.C218699;
+        m.C218700  = rec.C218700;  m.C218701  = rec.C218701;
+        m.ChgData  = new Dictionary<string, string>(rec.ChgData);
+        m.ChgRows  = rec.ChgRows;
+
+        return BuildAmendmentInstance(m).TrimStart('\r', '\n');
+    }
+
     private string BuildAmendmentInstance(TitlePageModel model)
     {
         var tplPath = Path.Combine(_env.ContentRootPath, "Templates", "Amendment_Template.fsh");
         string tpl;
-        try { tpl = File.ReadAllText(tplPath); } catch { return string.Empty; }
+        try { tpl = TokenParser.ReadTemplate(tplPath); } catch { return string.Empty; }
 
         var baseFields = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
             {"Protocol-Amendment", "Amendment-001"},
             {"C132351", TokenParser.FhirEscape(model.C132351)}, {"C218477", TokenParser.FhirEscape(model.C218477)}, {"C218672", TokenParser.FhirEscape(model.C218672)},
             {"C181232", TokenParser.FhirEscape(model.C181232)}, {"C93813",  TokenParser.FhirEscape(model.C93813)},
-            {"C218673", TokenParser.FhirEscape(model.C218673)}, {"C218674", TokenParser.FhirEscape(model.C218674)},
+            {"C218673", TokenParser.FhirEscape(model.C218673)}, {"C20108",  TokenParser.FhirEscape(model.C20108)},  {"C218674", TokenParser.FhirEscape(model.C218674)},
             {"C83081",  TokenParser.FhirEscape(model.C83081)},  {"C218694", TokenParser.FhirEscape(model.C218694)},
             {"C218695", TokenParser.FhirEscape(model.C218695)},
             {"C218478", TokenParser.FhirEscape(model.C218478)}, {"C218696", TokenParser.FhirEscape(model.C218696)},
@@ -218,6 +305,9 @@ public class DataServiceTP
             {"C218699", TokenParser.FhirEscape(model.C218699)}, {"C218700", TokenParser.FhirEscape(model.C218700)},
             {"C218701", TokenParser.FhirEscape(model.C218701)},
         };
+
+        // ── Approx. enrolled (C218478): a whole number -> valueInteger row, a percentage -> valueQuantity row
+        tpl = SelectEnrollmentRow(tpl, model.C218478, baseFields);
 
         // ── REPEAT block 1: Secondary Reason (C218697 multi-select) ──────────────
         // C218697 holds semicolon-separated coded values, e.g. "$NCIT#C218494 \"...\";$NCIT#C17649 \"...\""
@@ -274,7 +364,7 @@ public class DataServiceTP
     {
         var tplPath = Path.Combine(_env.ContentRootPath, "Templates", "Product_Template.fsh");
         string tpl;
-        try { tpl = File.ReadAllText(tplPath); } catch { return string.Empty; }
+        try { tpl = TokenParser.ReadTemplate(tplPath); } catch { return string.Empty; }
 
         var fields = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
@@ -330,8 +420,8 @@ public class DataServiceTP
         var orgPath  = Path.Combine(_env.ContentRootPath, "Templates", "Organization_Template.fsh");
         var pracPath = Path.Combine(_env.ContentRootPath, "Templates", "Practitioner_Template.fsh");
         string orgTpl, pracTpl;
-        try { orgTpl  = File.ReadAllText(orgPath);  } catch { return string.Empty; }
-        try { pracTpl = File.ReadAllText(pracPath); } catch { return string.Empty; }
+        try { orgTpl  = TokenParser.ReadTemplate(orgPath);  } catch { return string.Empty; }
+        try { pracTpl = TokenParser.ReadTemplate(pracPath); } catch { return string.Empty; }
 
         // Split each template on the instance boundary comment
         var orgInstances  = SplitInstances(orgTpl);
@@ -590,4 +680,44 @@ public class DataServiceTP
 
     private static string CsvEscape(string? v) =>
         string.IsNullOrEmpty(v) ? "\"\"" : "\"" + v.Replace("\"", "\"\"") + "\"";
+    /// <summary>How a Signature/Approval Location value will be written to FHIR: "URL", "text" or "text - invalid URL".</summary>
+    private static string SignatureLocationLabel(string? raw) => SignatureLocation.Classify(raw) switch
+    {
+        SignatureLocationKind.Url => "URL",
+        SignatureLocationKind.InvalidUrl => "text - invalid URL",
+        _ => "text"
+    };
+    /// <summary>
+    /// The template has two rows for each of C218484 and C222064: ".valueString" and ".valueUrl", both using {{token}}.
+    /// Keep only the row that fits the entered value (valid URL -> valueUrl, anything else -> valueString).
+    /// An empty value drops both rows.
+    /// </summary>
+    private static string KeepStringOrUrlRow(string tpl, string token, string? raw)
+    {
+        var kind = SignatureLocation.Classify(raw);
+        string? drop = kind switch
+        {
+            SignatureLocationKind.Url  => ".valueString",
+            SignatureLocationKind.None => null,
+            _                          => ".valueUrl"
+        };
+        var lines = tpl.Split('\n').ToList();
+        for (int i = lines.Count - 1; i >= 0; i--)
+        {
+            var line = lines[i];
+            if (!line.Contains("{{" + token + "}}", StringComparison.Ordinal)) continue;
+            bool isStr = line.Contains(".valueString", StringComparison.Ordinal);
+            bool isUrl = line.Contains(".valueUrl", StringComparison.Ordinal);
+            if (!isStr && !isUrl) continue;
+            if (kind == SignatureLocationKind.None ||
+                (drop == ".valueString" && isStr) || (drop == ".valueUrl" && isUrl))
+                lines.RemoveAt(i);
+        }
+        return string.Join("\n", lines);
+    }
+
+    private static string? LocationValue(string? raw) =>
+        SignatureLocation.Classify(raw) == SignatureLocationKind.Url
+            ? raw?.Trim()
+            : TokenParser.FhirEscape(raw?.Trim());
 }

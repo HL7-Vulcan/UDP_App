@@ -45,7 +45,8 @@ xxx
 * extension[m11-protocol-amendment][=].extension[previous].valueCodeableConcept =  {{C218694}}  // $NCIT#C218488	"Protocol Previously Amended See Summary of Changes Before the Table of Contents"
 
 // Approx. Enrolled at Time of Sponsor Approval:
-* extension[m11-protocol-amendment][=].extension[scopeImpact][+].extension[number].valuePositiveInt = {{C218478}} //234
+* extension[m11-protocol-amendment][=].extension[scopeImpact][+].extension[number].valueInteger = {{C218478}} //234
+* extension[m11-protocol-amendment][=].extension[scopeImpact][+].extension[number].valueQuantity = {{C218478}} //12.3%
 * extension[m11-protocol-amendment][=].extension[scopeImpact][=].extension[scope].valueCodeableConcept = {{C218695}} //$NCIT#C41065  "Locally"
 
 // Primary Reason for Amendment:

@@ -237,7 +237,13 @@
                         <tr>
                             <td><div data-ctx-wrap="C218477" style="position:relative;min-height:1em;">@(rec.C218477 ?? rec.Name)</div></td>
                             <td><div data-ctx-wrap="C93813"  style="position:relative;min-height:1em;">@dateDisplay</div></td>
-                            <td><div data-ctx-wrap="C218478" style="position:relative;min-height:1em;">@(rec.C218478 ?? string.Empty)</div></td>
+                            <td>
+                                <div data-ctx-wrap="C218478" style="position:relative;min-height:1em;">@(rec.C218478 ?? string.Empty)</div>
+                                @if (EnrollmentValue.Warning(rec.C218478) is { } enrolWarn)
+                                {
+                                    <div style="color:#b45f06; font-size:9.5pt; margin-top:3px;">⚠ @enrolWarn</div>
+                                }
+                            </td>
                             <td><div data-ctx-wrap="C218695" style="position:relative;min-height:1em;">@scopeDisplay</div></td>
                         </tr>
                     }

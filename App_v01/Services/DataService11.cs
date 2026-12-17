@@ -90,7 +90,7 @@ public class DataService11
         var path = Path.Combine(_env.ContentRootPath, "Templates", "Section_11_Template.fsh");
         try
         {
-            var text = File.ReadAllText(path);
+            var text = TokenParser.ReadTemplate(path);
             text = text.Replace("{{C218811}}", HtmlEscape(m.C218811));
             text = text.Replace("{{C218812}}", HtmlEscape(m.C218812));
             text = text.Replace("{{C218813}}", HtmlEscape(m.C218813));

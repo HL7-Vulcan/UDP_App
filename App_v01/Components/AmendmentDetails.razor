@@ -5,6 +5,7 @@
 @inject AmendmentStore Store
 @inject IJSRuntime JS
 @inject TerminologyService TermSvc
+@inject DataServiceTP SvcTP
 @implements IDisposable
 
 <PageTitle>Amendment Details</PageTitle>
@@ -46,6 +47,16 @@
     input.fb:focus { background:#bfbcbc; }
     select.fb-sel { display:block; width:100%; background:#d0cece; color:#1a7a1a; border:none; border-bottom:1.5px solid #999; font-family:'Calibri',Arial,sans-serif; font-size:10.5pt; padding:3px 5px; outline:none; cursor:pointer; }
     select.fb-sel:focus { background:#bfbcbc; }
+    /* C218479 picklist: the closed box wraps its text within the column; the open list shows each option on one line at full width (opens leftwards from the right-hand column) */
+    .wps { position:relative; width:100%; min-width:0; }
+    .wps-box { display:block; width:100%; box-sizing:border-box; background:#d0cece; color:#1a7a1a; border:none; border-bottom:1.5px solid #999; font-family:'Calibri',Arial,sans-serif; font-size:10.5pt; padding:3px 5px; cursor:pointer; white-space:normal; overflow-wrap:anywhere; min-height:1.5em; outline:none; }
+    .wps-box:focus { background:#bfbcbc; }
+    .wps-ph { color:#555; }
+    .wps-backdrop { position:fixed; inset:0; z-index:40; }
+    .wps-list { position:absolute; right:0; left:auto; top:100%; width:max-content; min-width:100%; max-width:95vw; overflow-x:auto; z-index:41; margin:0; padding:0; list-style:none; background:#fff; border:1px solid #888; box-shadow:0 3px 8px rgba(0,0,0,.25); max-height:260px; overflow-y:auto; font-family:'Calibri',Arial,sans-serif; font-size:10.5pt; }
+    .wps-list li { padding:4px 6px; cursor:pointer; white-space:nowrap; border-bottom:1px solid #eee; color:#1a7a1a; }
+    .wps-list li:hover { background:#e8f0fe; }
+    .wps-list li.wps-sel { background:#d0cece; font-weight:600; }
     .type-badge { font-size:8pt; color:#888; font-style:italic; margin-bottom:3px; }
     /* Change overview table */
     .chg-tbl { width:100%; border-collapse:collapse; font-size:10pt; margin-top:8px; }
@@ -73,7 +84,7 @@
     .ctx-row label { font-weight:700; white-space:nowrap; min-width:100px; color:#333; }
     .ctx-row span  { color:#555; word-break:break-all; }
     .ctx-div  { border:none; border-top:1px solid #e0e0e0; margin:8px 0; }
-    .ctx-guide { font-size:9.5pt; color:#444; line-height:1.5; }
+    .ctx-guide { font-size:9.5pt; color:#444; line-height:1.5; white-space:pre-line; }
     /* ── Save dialog ─────────────────────────────────────────────────── */
     .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:9000; align-items:center; justify-content:center; }
     .overlay.show { display:flex; }
@@ -208,6 +219,10 @@
                             <input data-ctx="C218478" class="fb" type="text" placeholder="Approximately #/% enrolled"
                                 value="@Current.C218478"
                                 @oninput="@(e => SetAndSave(v => Current.C218478 = v, e.Value?.ToString()))" />
+                            @if (EnrollmentValue.Warning(Current.C218478) is { } enrolWarn)
+                            {
+                                <div style="color:#b45f06; font-size:9.5pt; margin-top:3px;">⚠ @enrolWarn</div>
+                            }
                             <div class="type-badge" style="margin-top:6px;">Amendment Scope Enrollment Definition (conditional picklist)</div>
                             <PicklistSelect ValueSetId="m11-amendment-scope-enrollment-vs" CssClass="fb-sel"
                                 DataCtx="C218695"
@@ -294,7 +309,7 @@
                                     value="@GetChg($"C181233_r{r}")"
                                     @oninput="@(e => SetChgAndSave($"C181233_r{r}", e.Value?.ToString()))"></textarea></td>
                                 <td>
-                                    <PicklistSelect ValueSetId="m11-protocol-section-vs" CssClass="fb-sel"
+                                    <WrapPicklistSelect ValueSetId="udp-section-codes-vs" CssClass="fb-sel"
                                         DataCtx="C218479"
                                         Value="@GetChg($"C218479_r{r}")"
                                         ValueChanged="@(v => SetChgAndSave($"C218479_r{r}", v))" />
@@ -396,7 +411,7 @@
         ["C218697"] = "m11-study-amendment-reason-vs",   // Secondary Reason for Amendment
         ["C218698"] = "m11-yes-no-vs",                   // Substantial Impact on Safety or Rights
         ["C218700"] = "m11-yes-no-vs",                   // Substantial Impact on Reliability
-        ["C218479"] = "m11-protocol-section-vs",   // Protocol Section (change log)
+        ["C218479"] = "udp-section-codes-vs",   // Protocol Section (change log)
     };
 
     // ── Computed helpers ──────────────────────────────────────────────
@@ -572,7 +587,7 @@
         _ctxValueSetId    = FieldValueSets.TryGetValue(baseId, out var vsId) ? vsId : string.Empty;
         var vs            = string.IsNullOrEmpty(_ctxValueSetId) ? null : TermSvc.Get(_ctxValueSetId);
         _ctxValueSetCCode = vs?.CCode ?? string.Empty;
-        _ctxValueSetName  = vs == null ? string.Empty : $"{vs.Name}  {vs.Id}";
+        _ctxValueSetName  = vs == null ? string.Empty : TermSvc.DisplayNameWithId(vs);
         StateHasChanged();
         await JS.InvokeVoidAsync("udpShowCtxMenu", "ad-ctx-menu", x, y);
     }
@@ -610,9 +625,20 @@
     {
         _showSaveDialog = false;
         if (Current == null) return;
+        // FSH needs Title Page values (sponsor protocol identifier, original protocol) that are not part of the amendment record
+        TitlePageModel? titlePage = null;
+        if (_saveFormat == "fsh")
+        {
+            try
+            {
+                var tpJson = await JS.InvokeAsync<string?>("localStorage.getItem", "tpdata");
+                if (!string.IsNullOrWhiteSpace(tpJson)) titlePage = SvcTP.FromJson(tpJson);
+            }
+            catch { /* no Title Page data available - generate from the amendment alone */ }
+        }
         var (content, mime, ext) = _saveFormat switch
         {
-            "fsh" => (ToFsh(Current),       "text/plain",       ".fsh"),
+            "fsh" => (SvcTP.AmendmentToFsh(Current, titlePage), "text/plain", ".fsh"),
             "txt" => (ToPlainText(Current),  "text/plain",       ".txt"),
             _     => (ToJson(Current),       "application/json", ".json"),
         };
@@ -665,44 +691,6 @@
     {
         var opts = new System.Text.Json.JsonSerializerOptions { WriteIndented = true };
         return System.Text.Json.JsonSerializer.Serialize(rec, opts);
-    }
-
-    private static string ToFsh(AmendmentRecord rec)
-    {
-        var sb = new System.Text.StringBuilder();
-        sb.AppendLine($"// Amendment: {rec.Name}");
-        sb.AppendLine($"// Generated: {DateTime.UtcNow:yyyy-MM-dd}");
-        sb.AppendLine();
-        void Add(string code, string? val) { if (!string.IsNullOrWhiteSpace(val)) sb.AppendLine($"* {code} = {val}"); }
-        Add("C218694",  rec.C218694);
-        Add("C181232",  string.IsNullOrWhiteSpace(rec.C181232) ? null : $"\"{rec.C181232}\"");
-        Add("C93813",   string.IsNullOrWhiteSpace(rec.C93813)  ? null : $"\"{rec.C93813}\"");
-        Add("C218477",  string.IsNullOrWhiteSpace(rec.C218477) ? null : $"\"{rec.C218477}\"");
-        Add("C218673",  rec.C218673);
-        Add("C20108",   rec.C20108);
-        Add("C218674",  rec.C218674);
-        Add("C83081",   string.IsNullOrWhiteSpace(rec.C83081)  ? null : $"\"{rec.C83081}\"");
-        Add("C218478",  string.IsNullOrWhiteSpace(rec.C218478) ? null : $"\"{rec.C218478}\"");
-        Add("C218695",  rec.C218695);
-        Add("C218696",  rec.C218696);
-        Add("C17649",   string.IsNullOrWhiteSpace(rec.C17649)  ? null : $"\"{rec.C17649}\"");
-        if (!string.IsNullOrWhiteSpace(rec.C218697))
-            foreach (var v in rec.C218697.Split(';', StringSplitOptions.RemoveEmptyEntries))
-                sb.AppendLine($"* C218697 = {v.Trim()}");
-        Add("C17649_2", string.IsNullOrWhiteSpace(rec.C17649_2) ? null : $"\"{rec.C17649_2}\"");
-        Add("C42581",   string.IsNullOrWhiteSpace(rec.C42581)  ? null : $"\"{rec.C42581}\"");
-        Add("C218698",  rec.C218698);
-        Add("C218699",  string.IsNullOrWhiteSpace(rec.C218699) ? null : $"\"{rec.C218699}\"");
-        Add("C218700",  rec.C218700);
-        Add("C218701",  string.IsNullOrWhiteSpace(rec.C218701) ? null : $"\"{rec.C218701}\"");
-        if (rec.ChgData.Count > 0)
-        {
-            sb.AppendLine();
-            sb.AppendLine("// Overview of Changes");
-            foreach (var kv in rec.ChgData.OrderBy(x => x.Key))
-                sb.AppendLine($"* {kv.Key} = \"{kv.Value}\"");
-        }
-        return sb.ToString();
     }
 
     private static string ToPlainText(AmendmentRecord rec)

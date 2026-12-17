@@ -64,7 +64,7 @@ public class DataService04
         var path = Path.Combine(_env.ContentRootPath, "Templates", "Section_04_Template.fsh");
         try
         {
-            var t = File.ReadAllText(path);
+            var t = TokenParser.ReadTemplate(path);
             t = t.Replace("{{C147139}}", m.C147139  ?? string.Empty);
             t = t.Replace("{{C218726}}", m.C218726  ?? string.Empty);
             t = t.Replace("{{C219658}}", m.C219658  ?? string.Empty);
